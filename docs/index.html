@@ -4,26 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f4ee">
-  <meta name="description" content="Сохраните открытый ролик RUTUBE как видео MP4 со звуком или отдельную дорожку MP3.">
-  <title>Кассета | Скачать видео и аудио с RUTUBE</title>
+  <meta name="description" content="Сохраните видео с RUTUBE, YouTube или VK Видео в MP4 или скачайте звук в MP3.">
+  <title>Кассета | Скачать видео и аудио по ссылке</title>
   <link rel="icon" href="tape.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="deck.js"></script>
+  <script defer src="links.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <header>
     <a class="brand" href="./"><img width="43" height="43" src="tape.svg" alt="">Кассета</a>
     <nav>
-      <button id="help"><svg aria-hidden="true" class="icon help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.25c-1 .75-2 1.25-2 2.75M12 17h.01"/></svg>Как это работает</button>
+      <button id="help"><svg aria-hidden="true" class="icon help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.25c-1 .75-2 1.25-2 2.75M12 17h.01"/></svg>Как скачать</button>
       <a href="https://github.com/vincere-mori/kasseta" target="_blank" rel="noopener" aria-label="Проект на GitHub"><svg aria-hidden="true" class="icon github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .9a11.2 11.2 0 0 0-3.55 21.83c.56.1.76-.25.76-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.73 2.64 1.23 3.28.94.1-.73.39-1.23.71-1.51-2.5-.29-5.12-1.26-5.12-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.51-1.42.11-2.97 0 0 .94-.31 3.09 1.15a10.7 10.7 0 0 1 5.63 0c2.14-1.46 3.08-1.15 3.08-1.15.62 1.55.23 2.69.12 2.97a4.38 4.38 0 0 1 1.15 3.02c0 4.31-2.63 5.27-5.13 5.55.4.35.76 1.04.76 2.1v3.09c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .9Z"/></svg><span>GitHub</span><svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
     </nav>
   </header>
   <main>
-    <div id="deck" aria-hidden="true"></div>
+    <button id="deck" type="button" aria-label="Переключить на MP3"><span class="cassette" aria-hidden="true"></span></button>
     <section aria-label="Загрузчик">
-      <h1>Скачать <span id="kind">видео</span><br>с RUTUBE<span class="period">.</span></h1>
+      <h1>Скачать <span id="kind">видео</span><br>по ссылке<span class="period">.</span></h1>
+      <p class="sites">RUTUBE, YouTube и VK Видео</p>
       <form novalidate>
+        <div class="input">
+          <svg aria-hidden="true" class="icon link" viewBox="0 0 24 24"><path d="m10 14 4-4m-2-3 2.6-2.6a4.95 4.95 0 0 1 7 7L19 14M5 10l-2.6 2.6a5 5 0 0 0 7 7L12 17"/></svg>
+          <input id="url" aria-label="Ссылка на видео" aria-describedby="status" placeholder="Вставьте ссылку на видео" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="8192">
+          <button id="paste" aria-label="Вставить ссылку" type="button"><svg aria-hidden="true" class="icon paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="M8 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/></svg>Вставить</button>
+          <button id="clear" type="button" aria-label="Очистить ссылку" hidden><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        </div>
         <fieldset>
           <legend class="sr">Формат файла</legend>
           <label><input type="radio" value="mp4" name="mode" checked><svg aria-hidden="true" class="icon video" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke-width="1.4"/></svg>Видео <small>MP4</small></label>
@@ -32,39 +40,53 @@
             <select id="quality" aria-label="Качество"></select><svg aria-hidden="true" class="icon arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </div>
         </fieldset>
-        <div class="input">
-          <svg aria-hidden="true" class="icon link" viewBox="0 0 24 24"><path d="m10 14 4-4m-2-3 2.6-2.6a4.95 4.95 0 0 1 7 7L19 14M5 10l-2.6 2.6a5 5 0 0 0 7 7L12 17"/></svg>
-          <input id="url" aria-label="Ссылка на видео RUTUBE" aria-describedby="status" placeholder="Ссылка на видео RUTUBE" type="url" autocomplete="off" spellcheck="false" maxlength="2048">
-          <button id="paste" aria-label="Вставить ссылку" type="button"><svg aria-hidden="true" class="icon paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="M8 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/></svg>Вставить</button>
-          <button id="clear" type="button" aria-label="Очистить ссылку" hidden><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
-        </div>
-        <button id="download" type="submit"><svg aria-hidden="true" class="icon down" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Скачать</span></button>
+        <button id="download" type="submit"><svg aria-hidden="true" class="icon down" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Скачать MP4</span></button>
         <button id="cancel" type="button" hidden><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>Отменить</button>
-        <div class="below"><p id="status" role="status">До 15 минут и 80 МБ на файл</p><a id="again" hidden>Сохранить ещё раз</a></div>
+        <div class="below"><p id="status" role="status">Для скачивания нужно расширение</p><button type="button" id="install">Как установить</button></div>
       </form>
     </section>
   </main>
   <footer>
-    <span><svg aria-hidden="true" class="icon off" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5z"/><path d="m8.5 12 2.5 2.5 5-5"/></svg>Скачивайте свои видео или записи с разрешения автора</span>
-    <button id="limits">Лимиты и приватность <svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
+    <span><svg aria-hidden="true" class="icon off" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5z"/><path d="m8.5 12 2.5 2.5 5-5"/></svg>Скачивайте только свои видео или записи с разрешения автора</span>
+    <button id="limits">О сервисе <svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
   </footer>
   <dialog aria-label="Справка">
     <button aria-label="Закрыть" id="close"><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
     <article id="steps">
-      <h2>Как это работает</h2>
+      <h2>Как скачать</h2>
       <ol>
-        <li>Скопируйте в RUTUBE ссылку через «Поделиться» и вставьте её в поле.</li>
-        <li>Выберите видео со звуком в MP4 или только аудио в MP3. Для видео можно ограничить разрешение.</li>
-        <li>Нажмите «Скачать». Когда файл будет готов, браузер начнёт загрузку.</li>
+        <li>Под видео нажмите "Поделиться" и скопируйте ссылку.</li>
+        <li>Вставьте её в поле. Оставьте MP4 для видео со звуком или выберите MP3, если нужен только звук.</li>
+        <li>Нажмите "Скачать". Файл появится в загрузках браузера.</li>
       </ol>
-      <p>Подходят открытые ролики и Shorts с аудиодорожкой. Для закрытых записей, платного контента и прямых эфиров сервис не работает.</p>
+      <p>Оставьте вкладку открытой до конца загрузки. Если выбранного разрешения нет, Кассета попробует взять ближайшее ниже.</p>
     </article>
     <article id="policy">
-      <h2>Лимиты и приватность</h2>
-      <p>До 15 минут, до 240 МБ на исходник и 80 МБ на готовый файл. Общий лимит сервера около 100 МБ в сутки, сбрасывается в 03:00 мск.</p>
-      <p>После простоя первый запуск может занять минуту. Сервер обрабатывает по одному видео. Отмена прерывает получение файла в браузере. Сервер может закончить обработку и учесть трафик.</p>
-      <p>После нажатия «Скачать» сервер получает ID ролика, формат и качество. Параметры ссылки остаются в браузере. Временные файлы удаляются после обработки. Хостинг может вести технические журналы.</p>
-      <p>Кассета не связана с RUTUBE. <a href="https://rutube.ru/info/agreement/" target="_blank" rel="noopener">Правила RUTUBE</a></p>
+      <h2>О сервисе</h2>
+      <p>Кассета сохраняет видео на вашем устройстве. Расширение получает видео с площадки и собирает файл в браузере.</p>
+      <p>Нужна открытая запись. Прямые эфиры и защищённые видео не поддерживаются. YouTube и VK могут не дать ссылку на файл, даже если ролик открывается в плеере.</p>
+    </article>
+    <article id="setup">
+      <h2>Расширение для компьютера</h2>
+      <p>Оно получает видео с площадки и сохраняет его в загрузки браузера.</p>
+      <details id="chromium">
+        <summary>Chrome и Яндекс Браузер</summary>
+        <ol>
+          <li><a href="kasseta-chromium.zip" download>Скачайте расширение</a> и распакуйте архив.</li>
+          <li>Откройте <code>chrome://extensions</code> или <code>browser://extensions</code> в Яндекс Браузере. Включите режим разработчика.</li>
+          <li>Нажмите "Загрузить распакованное расширение" и выберите папку с manifest.json.</li>
+        </ol>
+      </details>
+      <details id="firefox">
+        <summary>Firefox</summary>
+        <ol>
+          <li><a href="kasseta-firefox.zip" download>Скачайте расширение</a>.</li>
+          <li>Откройте <code>about:debugging#/runtime/this-firefox</code>.</li>
+          <li>Нажмите "Загрузить временное дополнение" и выберите архив.</li>
+        </ol>
+        <p>После перезапуска Firefox расширение нужно загрузить заново.</p>
+      </details>
+      <button type="button" id="refresh">Проверить установку</button>
     </article>
   </dialog>
 </body>

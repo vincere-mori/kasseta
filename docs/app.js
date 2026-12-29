@@ -3,7 +3,6 @@ const form = document.querySelector('form')
 const url = byId('url')
 const quality = byId('quality')
 const message = byId('status')
-const save = byId('again')
 const hint = message.textContent
 const formats = {
   mp4: [['1080', 'До 1080p'], ['720', 'До 720p'], ['480', 'До 480p'], ['360', 'До 360p']],
@@ -11,6 +10,17 @@ const formats = {
 }
 const picked = {}
 let controller
+let extension
+let extensionOrigin
+
+window.addEventListener('message', event => {
+  const frame = byId('kasseta-extension')
+  if (event.data !== 'kasseta-ready' || !frame || event.source !== frame.contentWindow) return
+  if (!/^(chrome|moz)-extension:\/\//.test(event.origin)) return
+  extension = event.source
+  extensionOrigin = event.origin
+  if (!controller) reset()
+})
 
 function report(text, error = false) {
   message.textContent = text
@@ -18,13 +28,11 @@ function report(text, error = false) {
 }
 
 function reset() {
-  if (save.href) URL.revokeObjectURL(save.href)
-  save.removeAttribute('href')
-  save.hidden = true
   url.removeAttribute('aria-invalid')
   byId('paste').hidden = !!url.value
   byId('clear').hidden = !url.value
-  report(hint)
+  report(extension ? 'Файл сохранится на этом устройстве' : hint)
+  byId('install').hidden = !!extension
 }
 
 function choose() {
@@ -34,27 +42,29 @@ function choose() {
   document.body.classList.toggle('audio', audio)
   quality.replaceChildren(...formats[mode].map(([key, text]) => new Option(text, key)))
   if (picked[mode]) quality.value = picked[mode]
-  drawTape(audio)
+  byId('download').querySelector('span').textContent = 'Скачать ' + mode.toUpperCase()
+  drawTape(audio, quality.value)
   reset()
-}
-
-function getId(input) {
-  let link
-  try {
-    const raw = input.trim()
-    link = new URL(raw.includes('://') ? raw : 'https://' + raw)
-  } catch { return }
-  if (!['http:', 'https:'].includes(link.protocol) || link.username || link.password ||
-      !['rutube.ru','m.rutube.ru','www.rutube.ru'].includes(link.host)) return
-  return link.pathname.match(/^\/(?:video|shorts|(?:play\/)?embed)\/([0-9a-f]{32})\/?$/i)?.[1].toLowerCase()
 }
 
 form.querySelectorAll('input[name=mode]').forEach(input => input.onchange = choose)
 quality.onchange = () => {
   picked[form.elements.mode.value] = quality.value
+  drawTape(form.elements.mode.value === 'mp3', quality.value)
   reset()
 }
+deck.onclick = () => {
+  form.elements.mode.value = form.elements.mode.value === 'mp4' ? 'mp3' : 'mp4'
+  choose()
+}
 url.oninput = reset
+url.onpaste = event => {
+  const text = event.clipboardData.getData('text')
+  if (!parseLink(text)) return
+  event.preventDefault()
+  url.value = text.trim()
+  reset()
+}
 byId('clear').onclick = () => {
   url.value = ''
   reset()
@@ -74,6 +84,7 @@ byId('paste').onclick = async () => {
 byId('cancel').onclick = () => controller?.abort()
 
 function busy(active) {
+  deck.disabled = active
   document.body.classList.toggle('busy', active)
   for (const input of form.querySelectorAll('input, select, button:not(#cancel)')) input.disabled = active
   byId('download').hidden = active
@@ -81,78 +92,122 @@ function busy(active) {
   byId(active ? 'cancel' : 'download').focus({preventScroll:true})
 }
 
+const modal = document.querySelector('dialog')
+function showInfo(id) {
+  for (const item of modal.querySelectorAll('article')) item.hidden = item.id !== id
+  modal.setAttribute('aria-label', byId(id).querySelector('h2').textContent)
+  modal.showModal()
+}
+byId('help').onclick = () => showInfo('steps')
+byId('limits').onclick = () => showInfo('policy')
+byId('install').onclick = () => showInfo('setup')
+byId('close').onclick = () => modal.close()
+modal.onclick = event => {
+  const box = modal.getBoundingClientRect()
+  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) modal.close()
+}
+choose()
+
+async function receive(args, signal) {
+  const root = await navigator.storage.getDirectory()
+  const folder = await root.getDirectoryHandle('kasseta', {create: true})
+  // после закрытия вкладки таймер очистки уже не выполнится
+  for await (const key of folder.keys()) {
+    if (/^tmp-\d{13}-[a-f0-9-]+$/.test(key) && Date.now() - Number(key.split('-')[1]) > 86400000) {
+      await folder.removeEntry(key).catch(() => {})
+    }
+  }
+  const name = 'tmp-' + Date.now() + '-' + crypto.randomUUID()
+  const file = await folder.getFileHandle(name, {create: true})
+  const writer = await file.createWritable()
+  const {port1, port2} = new MessageChannel()
+  let title = 'Кассета'
+  let timeout
+  try {
+    await new Promise((resolve, reject) => {
+      const stop = () => reject(new Error('Загрузка отменена'))
+      signal.addEventListener('abort', stop, {once:true})
+      signal.throwIfAborted()
+      const wait = () => {
+        clearTimeout(timeout)
+        timeout = setTimeout(() => reject(new Error('Нет ответа. Обновите страницу и попробуйте ещё раз')), 120000)
+      }
+      wait()
+      port1.onmessage = async ({data}) => {
+        wait()
+        if (data.error) return reject(new Error(data.error))
+        if (data.title) title = data.title
+        if (data.progress != null) report('Загрузка ' + data.progress + '%')
+        if (data.mb != null) report('Загружено ' + data.mb + ' МБ')
+        if (data.bytes) {
+          try {
+            await writer.write({type:'write', position:data.position, data:data.bytes})
+            port1.postMessage('written')
+          } catch (error) { reject(error) }
+        }
+        if (data.done) resolve()
+      }
+      extension.postMessage(args, extensionOrigin, [port2])
+    })
+    signal.throwIfAborted()
+    await writer.close()
+    const result = await file.getFile()
+    signal.throwIfAborted()
+    if (!result.size) throw new Error('Пустой файл. Попробуйте другое качество')
+    const save = document.createElement('a')
+    save.download = title.replace(/[\\/:*?"<>|\x00-\x1f]/g, '').trim().slice(0,120) + '.' + args.mode
+    save.href = URL.createObjectURL(result)
+    save.click()
+    setTimeout(() => {
+      URL.revokeObjectURL(save.href)
+      folder.removeEntry(name).catch(() => {})
+    }, 300000)
+    report('Проверьте загрузки браузера')
+  } catch (error) {
+    port1.postMessage('cancel')
+    await writer.abort().catch(() => {})
+    await folder.removeEntry(name).catch(() => {})
+    throw error
+  } finally {
+    clearTimeout(timeout)
+    port1.close()
+  }
+}
+
 form.onsubmit = async event => {
   event.preventDefault()
   if (controller) return
   reset()
-  const id = getId(url.value)
-  if (!id) {
-    report('Вставьте ссылку на открытый ролик или Shorts с rutube.ru', true)
+  const video = parseLink(url.value)
+  if (!video) {
+    byId('install').hidden = true
+    report('Вставьте ссылку на видео с RUTUBE, YouTube или VK', true)
     url.setAttribute('aria-invalid', 'true')
     url.focus()
     return
   }
-  const mode = form.elements.mode.value
+  if (!extension) return showInfo('setup')
   controller = new AbortController()
+  const args = {...video, mode: form.elements.mode.value, quality: quality.value}
   busy(true)
-  report('Подготавливаем файл…')
-  let waiting = setTimeout(() => report('Первый запуск сервера может занять около минуты…'), 8000)
-  const timeout = setTimeout(() => controller.abort('timeout'), 260000)
+  report('Открываем видео…')
   try {
-    const response = await fetch('https://kasseta-api.onrender.com/file', {
-      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
-      body: JSON.stringify({id, mode, quality:quality.value}),
-      signal: controller.signal
-    })
-    clearTimeout(waiting)
-    const type = response.headers.get('Content-Type') || ''
-    if (type.startsWith('application/json')) {
-      report((await response.json()).error || 'Не получилось скачать ролик.', true)
-      return
-    }
-    if (!response.ok || !type.startsWith(mode === 'mp4' ? 'video/mp4' : 'audio/mpeg')) {
-      report('Сервер пока недоступен. Повторите через минуту.', true)
-      return
-    }
-    const total = Number(response.headers.get('Content-Length'))
-    const reader = response.body.getReader()
-    const parts = []
-    let bytes = 0
-    for (;;) {
-      const {done, value} = await reader.read()
-      if (done) break
-      parts.push(value)
-      bytes += value.length
-      report(total ? 'Загрузка ' + Math.min(100, Math.floor(bytes * 100 / total)) + '%' : 'Получаем файл…')
-    }
-    if (!bytes) throw new Error()
-    save.download = decodeURIComponent(response.headers.get('X-Filename') || 'Кассета.' + mode)
-    save.href = URL.createObjectURL(new Blob(parts, {type}))
-    save.hidden = false
-    save.click()
-    report('Файл передан браузеру, ' + (bytes / 1e6).toLocaleString('ru', {maximumFractionDigits:2}) + ' МБ')
-  } catch {
-    if (controller.signal.aborted && controller.signal.reason !== 'timeout') report('Загрузка отменена')
-    else report('Соединение прервалось. Попробуйте ещё раз.', true)
+    await receive(args, controller.signal)
+  } catch (error) {
+    if (controller.signal.aborted) report('Загрузка отменена')
+    else if (error.name === 'QuotaExceededError') report('Не хватает места на диске', true)
+    else report(error.name === 'Error' ? error.message : 'Не удалось записать файл. Проверьте доступ к хранилищу браузера', true)
   } finally {
-    clearTimeout(waiting)
-    clearTimeout(timeout)
     controller = null
     busy(false)
   }
 }
 
-const modal = document.querySelector('dialog')
-function showInfo(steps) {
-  byId('steps').hidden = !steps
-  byId('policy').hidden = steps
-  modal.setAttribute('aria-label', byId(steps ? 'steps' : 'policy').querySelector('h2').textContent)
-  modal.showModal()
+byId(/Firefox/.test(navigator.userAgent) ? 'firefox' : 'chromium').open = true
+url.value = sessionStorage.getItem('kasseta-link') || ''
+sessionStorage.removeItem('kasseta-link')
+reset()
+byId('refresh').onclick = () => {
+  sessionStorage.setItem('kasseta-link', url.value)
+  location.reload()
 }
-byId('help').onclick = () => showInfo(true)
-byId('limits').onclick = () => showInfo(false)
-byId('close').onclick = () => modal.close()
-modal.onclick = event => {
-  if (event.target === modal && !modal.matches(':hover')) modal.close()
-}
-choose()

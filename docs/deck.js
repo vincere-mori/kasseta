@@ -8,13 +8,13 @@ function spool(x, y, scale=1) {
     <circle r="107" fill="#161616"/>
     ${repeat(38, i => `<circle r="${103-i*1.65}" fill="none" stroke="${i%3 ? '#363534' : '#272625'}" stroke-width="1.15"/>`)}
     <circle r="48" fill="#a29a8c" stroke="#111" stroke-width="4"/>
-    <g class="reel">
+    <g class="reel"><g class="hub">
       <circle r="45" fill="url(#ivory)"/>
       ${repeat(18, i=>`<rect x="-1" y="-44" width="2" height="5" rx=".8" fill="#927c63" transform="rotate(${20*i})"/>`)}
       <circle r="34" fill="#151413" stroke="#c5b8a7" stroke-width="3"/>
-      <circle r="29" fill="#353433"/>
+      <circle r="29" fill="#222120"/><circle cx="11" cy="-38" r="2.4" fill="#613b25"/>
       ${repeat(6,i=>`<path d="M-7-36h14v14l-3 3h-8l-3-3Z" transform="rotate(${60*i})" fill="#f6f0da"/>`)}
-    </g>
+    </g></g>
   </g>`
 }
 
@@ -52,7 +52,7 @@ function videoTape() {
     <rect x="264" y="126" width="192" height="185" rx="5" fill="url(#ivory)" stroke="#e1bd9c"/>
     <g fill="#1b1a19" font-family="Onest,Arial,sans-serif">
       <text x="276" y="150" font-size="12" font-weight="850" letter-spacing="1.6">VIDEO</text>
-      <text x="443" y="150" text-anchor="end" font-size="12" font-weight="700">SP</text>
+      <text x="443" y="150" font-size="12" font-weight="700" class="setting" text-anchor="end">1080p</text>
       <path d="M277 158H443" stroke="#191919" stroke-width="2"/>
       <text x="274" y="216" font-size="72" font-weight="900" letter-spacing="-4.5" textLength="166" lengthAdjust="spacingAndGlyphs">MP4</text>
       <path d="M264 229h192v21H264z"/><path d="M264 253h192v8H264z" fill="#ff4c1a"/>
@@ -85,7 +85,7 @@ function audioTape() {
     <text x="133" y="157" font-size="53" letter-spacing="-3">MP3</text>
     <text x="583" y="137" font-size="15" letter-spacing="3" text-anchor="end">STEREO</text>
     <path d="M267 153h316" stroke="#39342d" stroke-width="2"/>
-    <text x="136" y="294" font-size="15" letter-spacing="1.8">КАССЕТА</text><text x="586" y="294" font-size="15" text-anchor="end">TYPE I</text>
+    <text x="136" y="294" font-size="15" letter-spacing="1.8">КАССЕТА</text><text x="586" y="294" font-size="15" text-anchor="end" class="setting">192 kbps</text>
     <text x="140" y="233" font-size="36">A</text>
     ${repeat(12,i=>`<rect x="${509+i*6}" y="${223-(i*17)%30}" width="4" height="${3+2*((i*17)%30)}"/>`)}
     </g>
@@ -100,13 +100,20 @@ function audioTape() {
   `
 }
 
-function drawTape(audio) {
-  const tail = audio ? 'M540 394C605 453 747 456 716 362S584 472 845 525' :
-    'M574 384C725 451 779 244 686 250C610 254 756 511 922 350'
-  document.querySelector('#deck').innerHTML = `<svg viewBox="0 0 720 490" xmlns="http://www.w3.org/2000/svg">
-    ${defs}
-    <path d="${tail}" stroke="black" stroke-width="11" fill="none" transform="translate(1 13)" opacity=".22" filter="url(#soft)"/>
-    <path d="${tail}" stroke="url(#film)" stroke-width="13" fill="none"/>
-    ${audio ? audioTape() : videoTape()}
-  </svg>`
+const deck = document.getElementById('deck')
+const tape = deck.querySelector('.cassette')
+const tail = 'M540 381C702 480 758 268 683 276C618 282 741 504 927 354'
+const face = (mode, shape) => `<svg class="${mode}" viewBox="0 0 720 490" xmlns="http://www.w3.org/2000/svg">
+  ${defs}${shape}
+</svg>`.replaceAll('id="', 'id="' + mode).replaceAll('url(#', 'url(#' + mode)
+
+tape.innerHTML = face('mp4', videoTape()) + face('mp3', audioTape())
+deck.insertAdjacentHTML('afterbegin', `<svg class="film" viewBox="0 0 720 490" aria-hidden="true">
+  <path d="${tail}" stroke="#301a0c" stroke-width="12" fill="none" transform="translate(2 11)" opacity=".23" filter="url(#mp4soft)"/>
+  <path d="${tail}" stroke="url(#mp4film)" stroke-width="13" fill="none"/>
+</svg>`)
+
+function drawTape(audio, quality) {
+  deck.setAttribute('aria-label', audio ? 'Переключить на MP4' : 'Переключить на MP3')
+  tape.querySelector(audio ? '.mp3 .setting' : '.mp4 .setting').textContent = quality + (audio ? ' kbps' : 'p')
 }

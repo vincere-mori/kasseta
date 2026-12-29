@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "Кассета",
+  "version": "1.0.0",
+  "description": "Сохраняет открытые видео и аудио с RUTUBE, YouTube и VK Видео на компьютере.",
+  "host_permissions": [
+    "https://*.rutube.ru/*",
+    "https://*.rtbcdn.ru/*",
+    "https://www.youtube.com/*",
+    "https://*.googlevideo.com/*",
+    "https://vkvideo.ru/*",
+    "https://vk.com/*",
+    "https://*.vkuser.net/*",
+    "https://*.vk-cdn.net/*",
+    "https://*.vkvd.net/*",
+    "https://*.userapi.com/*",
+    "https://*.mycdn.me/*",
+    "https://*.okcdn.ru/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://vincere-mori.github.io/kasseta/*"
+      ],
+      "js": [
+        "connect.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://vkvideo.ru/video_ext.php*"
+      ],
+      "js": [
+        "vk-player.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "frame.html"
+      ],
+      "matches": [
+        "https://vincere-mori.github.io/*"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"
+  }
+}

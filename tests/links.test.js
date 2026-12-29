@@ -1,0 +1,64 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {runInNewContext} from 'node:vm'
+import {mediaFetch, valid, resolveVideo} from '../extension/sources.js'
+
+const parse = runInNewContext(await readFile('docs/links.js','utf8') + '\nparseLink', {URL})
+const video = 'abcdef0123456789'.repeat(2)
+const options = {mode:'mp4', quality:'720'}
+const signal = new AbortController().signal
+
+test('ссылки из браузера и сообщений', () => {
+  for (const [site, id, links] of [
+    ['rutube', video, ['m.rutube.ru/shorts/' + video, 'https://rutube.ru/live/video/' + video,
+      'Посмотри https://rutube.ru/video/' + video + '/?t=10', '//rutube.ru/play/embed/' + video]],
+    ['youtube', 'Abcd-efg_01', ['https://youtu.be/Abcd-efg_01?si=5', 'youtube.com/shorts/Abcd-efg_01',
+      'https://www.youtube.com/watch?v=Abcd-efg_01&t=3', 'youtube-nocookie.com/embed/Abcd-efg_01']],
+    ['vk', '-42_124', ['vk.com/clip-42_124', 'vkvideo.ru/video-42_124', 'vk.ru/videos?z=video-42_124%2Fabc',
+      'vk.com/video_ext.php?oid=-42&id=124']]
+  ]) {
+    for (const url of links) {
+      const parsed = parse(url)
+      assert.deepEqual({...parsed}, {site, id})
+      assert.ok(valid({...options, ...parsed}))
+    }
+  }
+})
+
+test('посторонние адреса, закрытые записи и неверные параметры', async () => {
+  for (const text of ['rutube.ru.evil.org/video/' + video, 'evil.org/?a=https://rutube.ru/video/' + video,
+    'rutube.ru/video/private/' + video, 'https://youtu.be/abc', 'vk.ru/video1_x', 'youtube.com/playlist?list=abc']) {
+    assert.equal(parse(text), undefined)
+  }
+  for (const site of ['toString','rutube','vk','youtube']) {
+    assert.equal(valid({site, id:'https://example.com/', ...options}), false)
+  }
+  assert.equal(valid({site:'rutube', id:video, mode:'mp4',quality:'128'}), false)
+  for (const url of ['https://evilrutube.ru/', 'http://rutube.ru/', 'https://rutube.ru@evil.org/', 'https://rtbcdn.ru:5555/']) {
+    await assert.rejects(() => mediaFetch('rutube', signal)(url))
+  }
+})
+
+test('RUTUBE выбирает ближайшее качество ниже заданного', async t => {
+  const list = [360,480,1080].map(height => '#EXT-X-STREAM-INF:RESOLUTION=800x' + height + '\n/' + height + '.m3u8').join('\n')
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url.includes('options')) return Response.json({video_balancer: {m3u8:'https://bl.rutube.ru/index.m3u8'}})
+    return new Response(url.endsWith('index.m3u8') ? list : '#EXTINF:4\n1.ts\n#EXT-X-ENDLIST')
+  })
+  const info = await resolveVideo({site:'rutube', id:video, ...options}, signal)
+  assert.equal(info.url, 'https://bl.rutube.ru/480.m3u8')
+})
+
+test('открытые файлы YouTube и VK, отказ при запросе входа', async t => {
+  const url = 'https://media.googlevideo.com/file.mp4'
+  const player = {playabilityStatus:{status:'OK'},streamingData:{formats:[{height:360,url,mimeType:'video/mp4'}]}}
+  const vk = {params:[{url720:'https://media.vkuser.net/file.mp4'}]}
+  t.mock.method(globalThis, 'fetch', async link => new Response(link.includes('youtube') ?
+    'var ytInitialPlayerResponse = ' + JSON.stringify(player) + ';' : 'var playerParams = ' + JSON.stringify(vk)))
+  const args = {...options,site:'youtube',id:'Abcd-efg_01'}
+  assert.equal((await resolveVideo(args,signal)).url, url)
+  assert.equal((await resolveVideo({...options,site:'vk',id:'-42_124'},signal)).url, vk.params[0].url720)
+  player.playabilityStatus.status = 'LOGIN_REQUIRED'
+  await assert.rejects(resolveVideo(args,signal), /без входа/)
+})
