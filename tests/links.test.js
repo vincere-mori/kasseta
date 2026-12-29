@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {mediaFetch, valid, resolveVideo} from '../extension/sources.js'
 
 const messages = JSON.parse(await readFile('extension/_locales/ru/messages.json', 'utf8'))
-globalThis.chrome = {i18n: {getMessage: key => messages[key].message}}
+globalThis.chrome = {runtime:{getURL: path => path}, i18n: {getMessage: (key, value) => messages[key].message.replace('$1', value)}}
 
 test('оба языка содержат одинаковые сообщения', async () => {
   const en = JSON.parse(await readFile('extension/_locales/en/messages.json', 'utf8'))
@@ -110,4 +110,73 @@ test('YouTube различает проверку, недоступное вид
     await assert.rejects(resolveVideo(args,signal),error)
     assert.equal(mock.mock.callCount()-count, status === 'LOGIN_REQUIRED' ? 2 : 1)
   }
+})
+
+test('YouTube предлагает резервные потоки в пределах выбранного качества', async t => {
+  const track = (height, mimeType) => ({height, mimeType, url:'https://media.googlevideo.com/' + height})
+  const video = height => track(height, 'video/mp4; codecs="avc1.64001F"')
+  const sound = track(0, 'audio/mp4; codecs="mp4a.40.2"')
+  const player = {playabilityStatus:{status:'OK'}, streamingData:{
+    formats:[video(360),video(1080),{...video(480),drmFamilies:['protected']}],
+    adaptiveFormats:[video(720),video(1080),sound],
+    hlsManifestUrl:'https://media.googlevideo.com/master.m3u8'
+  }}
+  t.mock.method(globalThis, 'fetch', async () => new Response('var ytInitialPlayerResponse = ' + JSON.stringify(player)))
+  const info = await resolveVideo({...options, site:'youtube', id:'Abcd-efg_01'}, signal)
+  assert.equal(info.url, video(360).url)
+  assert.deepEqual(info.alternatives, [
+    {url:player.streamingData.hlsManifestUrl, hls:true},
+    {url:video(720).url, audioUrl:sound.url}
+  ])
+})
+
+test('отказ MP4 не мешает получить следующий файл, отмена останавливает попытки', async t => {
+  const {download} = await import('../extension/frame.js')
+  const args = {...options, site:'youtube', id:'Abcd-efg_01'}
+  const formats = [720, 360].map(height => ({height, mimeType:'video/mp4', url:'https://media.googlevideo.com/' + height}))
+  const player = {playabilityStatus:{status:'OK'}, streamingData:{formats}}
+  const controller = new AbortController()
+  let mode = 'ok'
+  const urls = []
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url.includes('youtube.com')) return new Response('var ytInitialPlayerResponse = ' + JSON.stringify(player))
+    urls.push(url)
+    if (mode === 'cancel') controller.abort()
+    if (mode === 'refused' || url.endsWith('720')) return new Response('denied', {status:403})
+    return new Response(new Uint8Array([1,2,3]), {headers:{'Content-Type':'video/mp4'}})
+  })
+  const bytes = []
+  const run = () => download(args, controller.signal, () => {}, chunk => bytes.push(...chunk.data))
+  await run()
+  assert.deepEqual(bytes, [1,2,3])
+  assert.deepEqual(urls, formats.map(f => f.url))
+  mode = 'refused'
+  await assert.rejects(run(), /HTTP 403/)
+  mode = 'cancel'
+  urls.length = 0
+  await assert.rejects(run(), {name:'AbortError'})
+  assert.equal(urls.length, 1)
+})
+
+test('MP4 пишется крупными блоками без потери остатка', async t => {
+  const {download} = await import('../extension/frame.js')
+  const args = {...options, site:'youtube', id:'Abcd-efg_01'}
+  const url = 'https://media.googlevideo.com/clip'
+  const player = {playabilityStatus:{status:'OK'}, streamingData:{formats:[{url, height:720, mimeType:'video/mp4'}]}}
+  const data = Uint8Array.from({length:2 * 1024 * 1024 + 123}, (_, n) => n % 251)
+  t.mock.method(globalThis, 'fetch', async link => {
+    if (link !== url) return new Response('var ytInitialPlayerResponse = ' + JSON.stringify(player))
+    return new Response(new ReadableStream({start(controller) {
+      for (let i=0; i<data.length; i+=73003) controller.enqueue(data.subarray(i, i+73003))
+      controller.close()
+    }}), {headers:{'Content-Type':'video/mp4', 'Content-Length':String(data.length)}})
+  })
+  const result = new Uint8Array(data.length)
+  let writes = 0
+  await download(args, signal, () => {}, chunk => {
+    writes++
+    result.set(chunk.data, chunk.position)
+  })
+  assert.equal(writes, 3)
+  assert.deepEqual(result, data)
 })

@@ -45,7 +45,7 @@ function pick(items, {mode, quality}) {
   return sorted.filter(item => item.height <= Number(quality)).at(-1)
 }
 
-async function playlist(master, args, signal) {
+export async function playlist(master, args, signal) {
   const load = mediaFetch(args.site, signal)
   const text = await (await load(master)).text()
   if (text.includes('#EXTINF:')) return {url:master, list:text}
@@ -117,11 +117,22 @@ async function youtube(args, signal) {
   if (!status || (details?.videoId && details.videoId !== args.id)) throw new Problem(t('youtubePlayer'))
   if (status.status !== 'OK') throw new Problem(t('youtubeUnavailable'))
   if (!streams) throw new Problem(t('youtubeLink'))
-  const audio = streams.adaptiveFormats?.find(f => f.url && f.mimeType?.startsWith('audio/mp4'))
-  const file = args.mode === 'mp3' && audio || pick((streams.formats || []).filter(f => f.mimeType?.startsWith('video/mp4')), args)
-  if (file) return {title: details?.title, url: file.url, direct: true}
-  if (streams.hlsManifestUrl) return {title: details?.title, ...await playlist(streams.hlsManifestUrl, args, signal)}
-  throw new Problem(t('youtubeLink'))
+  const available = f => f.url && !f.drmFamilies?.length && !f.licenseInfos?.length
+  const tracks = (streams.adaptiveFormats || []).filter(available)
+  const audio = tracks.filter(f => f.mimeType?.startsWith('audio/mp4'))
+    .sort((a, b) => Number(!!b.audioTrack?.audioIsDefault) - Number(!!a.audioTrack?.audioIsDefault))[0]
+  const video = pick(tracks.filter(f => f.mimeType?.startsWith('video/mp4') && /avc1/.test(f.mimeType)), args)
+  const files = (streams.formats || []).filter(f => available(f) && f.mimeType?.startsWith('video/mp4'))
+    .filter(f => args.mode === 'mp3' || f.height <= Number(args.quality))
+    .sort((a, b) => args.mode === 'mp3' ? a.height - b.height : b.height - a.height)
+
+  const choices = []
+  if (args.mode === 'mp3' && audio) choices.push({url:audio.url, direct:true})
+  for (const file of files) choices.push({url:file.url, direct:true})
+  if (streams.hlsManifestUrl) choices.push({url:streams.hlsManifestUrl, hls:true})
+  if (args.mode === 'mp4' && video && audio) choices.push({url:video.url, audioUrl:audio.url})
+  if (!choices.length) throw new Problem(t('youtubeLink'))
+  return {title:details?.title, ...choices[0], alternatives:choices.slice(1)}
 }
 
 async function vkPlayer(owner, id, signal) {

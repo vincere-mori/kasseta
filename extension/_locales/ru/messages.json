@@ -166,5 +166,11 @@
   },
   "youtubeUnavailable": {
     "message": "YouTube не разрешил воспроизведение этого видео."
+  },
+  "youtubeHttp": {
+    "message": "YouTube не отдал видео (HTTP $1). Других доступных вариантов нет."
+  },
+  "youtubeNotVideo": {
+    "message": "Вместо видео YouTube вернул ответ другого формата."
   }
 }

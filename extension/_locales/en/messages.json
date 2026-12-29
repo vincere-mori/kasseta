@@ -166,5 +166,11 @@
   },
   "youtubeUnavailable": {
     "message": "YouTube did not allow playback of this video."
+  },
+  "youtubeHttp": {
+    "message": "YouTube did not provide the video (HTTP $1). No other working formats were found."
+  },
+  "youtubeNotVideo": {
+    "message": "YouTube returned a different file type instead of the video."
   }
 }

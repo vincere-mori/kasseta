@@ -28,17 +28,25 @@ export async function processFile(args, signal, update) {
     signal.throwIfAborted()
     update(t('saving'),100)
     const id = await downloads.download({url:blobUrl, filename:(safe || t('appName')) + '.' + args.mode})
-    const cancel = () => downloads.cancel(id)
+    const cancel = () => downloads.cancel(id).catch(() => {})
+    let onChange
+    const finished = new Promise((resolve, reject) => {
+      function check(state) {
+        if (state === 'complete') resolve()
+        else if (state !== 'in_progress') reject(new Error(t('saveFailed')))
+      }
+      onChange = delta => {
+        if (delta.id === id && delta.state) check(delta.state.current)
+      }
+      downloads.onChanged.addListener(onChange)
+      downloads.search({id}).then(([entry]) => check(entry?.state), reject)
+    })
     signal.addEventListener('abort', cancel, {once:true})
     if (signal.aborted) cancel()
     try {
-      for (;;) {
-        const [entry] = await downloads.search({id})
-        if (entry?.state === 'complete') break
-        if (entry?.state !== 'in_progress') throw new Error(t('saveFailed'))
-        await new Promise(resolve => setTimeout(resolve, 600))
-      }
+      await finished
     } finally {
+      downloads.onChanged.removeListener(onChange)
       signal.removeEventListener('abort', cancel)
     }
   } finally {
