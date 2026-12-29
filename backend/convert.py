@@ -1,3 +1,4 @@
+from contextlib import redirect_stdout
 import json
 from pathlib import Path
 import subprocess
@@ -49,12 +50,12 @@ def prepare(vid, mode, quality):
         "progress_hooks": [check_size],
         "max_filesize": MAX_SOURCE,
         "ffmpeg_location": get_ffmpeg_exe(),
-        "quiet": True, "no_warnings": True, "fixup": "never",
+        "quiet": True, "noprogress": True, "no_warnings": True, "fixup": "never",
         "noplaylist": True, "skip_unavailable_fragments": False,
         "socket_timeout": 12, "retries": 2, "fragment_retries": 2,
         "concurrent_fragment_downloads": 2,
     }
-    with YoutubeDL(options) as ydl:
+    with redirect_stdout(sys.stderr), YoutubeDL(options) as ydl:
         info = ydl.extract_info(f"https://rutube.ru/video/{vid}/", ie_key="Rutube")
         source = Path(info["requested_downloads"][0]["filepath"])
     if not source.is_file() or source.stat().st_size > MAX_SOURCE:
@@ -67,7 +68,7 @@ if __name__ == "__main__":
     try:
         result = {"title": prepare(*sys.argv[1:])}
     except ValueError as error:
-        result = {"error": str(error)}
+        result = {"error": str(error) if str(error).startswith(("Эфир", "Для сайта", "Доступ", "Исходник", "Запись", "Файл")) else "Не удалось прочитать запись."}
     except DownloadError as error:
         if "Requested format" in str(error):
             result = {"error": "Такого качества нет. Выберите более высокую границу."}

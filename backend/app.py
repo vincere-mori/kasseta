@@ -78,7 +78,10 @@ def download():
             try:
                 job = subprocess.run(command, cwd=temp, capture_output=True, timeout=170, check=True)
                 meta = json.loads(job.stdout)
-            except (subprocess.SubprocessError, ValueError):
+            except (subprocess.CalledProcessError, ValueError) as error:
+                app.logger.warning("Converter failed: %s", type(error).__name__)
+                return jsonify(error="Ошибка сборки файла. Попробуйте другой ролик."), 502
+            except subprocess.TimeoutExpired:
                 return jsonify(error="Не удалось обработать ролик за отведённое время."), 502
             if "error" in meta:
                 return jsonify(error=meta["error"]), 422
