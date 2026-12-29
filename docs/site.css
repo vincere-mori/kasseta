@@ -1,0 +1,33 @@
+nav #help{padding:0;border:0}
+main{padding-block:60px;min-height:calc(90svh - 98px)}
+main section{max-width:555px}
+.intro{font-size:clamp(16px,1.3vw,19px);color:#575753;line-height:1.45;margin:22px 0 32px;max-width:49ch}
+.browsers{display:flex;gap:5px;padding:4px;background:#e9e7de;border-radius:13px;margin-bottom:13px}
+.browsers button{flex:1 1 auto;white-space:nowrap;font-size:15px;min-height:43px;font-weight:610;border-radius:10px}
+.browsers button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #2219081f}
+.browsers button[aria-pressed=false]:hover{color:#ac360e}
+#download{display:flex;justify-content:center;align-items:center}
+#installation{margin:22px 0 0;padding-bottom:0}
+#installation p,#usage p{color:var(--muted);font-size:14px;margin:10px 0 0}
+#installation li{margin-bottom:5px}
+#installation ol{font-size:14px;margin-top:10px;font-weight:450}
+#usage{border-top:1px solid var(--line);padding:48px 1.35% 56px}
+#usage h2{font-size:clamp(30px,3.2vw,52px);letter-spacing:-.05em;margin:0 0 26px}
+#usage ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);counter-reset:steps;gap:5%;margin:0 0 25px;padding:0}
+#usage li{counter-increment:steps;font-size:17px;line-height:1.5}
+#usage li:before{content:'0' counter(steps);display:block;margin-bottom:10px;color:#b5370d;font-size:15px;font-weight:750}
+#usage p{max-width:86ch}
+footer a{color:var(--ink)}
+@media(max-width:1050px){.browsers button{font-size:14px}#installation code{font-size:13px}}
+@media(max-width:760px){
+  main{padding:22px 0 32px;min-height:0}
+  .intro{margin:15px auto 22px;text-align:center}
+  .browsers{gap:0}
+  #installation{margin-top:20px}
+  #usage{padding:32px 0}
+  #usage ol{display:block}
+  #usage li{display:flex;gap:14px;font-size:16px}
+  #usage li:before{padding-top:1px}
+  #usage h2{margin-bottom:20px}
+}
+@media(max-width:380px){.browsers button{font-size:12px}.intro{font-size:15px}}

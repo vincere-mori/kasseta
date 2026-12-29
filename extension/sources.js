@@ -46,7 +46,7 @@ function pick(items, {mode, quality}) {
 async function playlist(master, args, signal) {
   const load = mediaFetch(args.site, signal)
   const text = await (await load(master)).text()
-  if (text.includes('#EXTINF:')) return master
+  if (text.includes('#EXTINF:')) return {url:master, list:text}
   const variants = []
   for (const match of text.matchAll(/#EXT-X-STREAM-INF:([^\r\n]+)\r?\n([^\r\n]+)/g)) {
     const height = Number(match[1].match(/RESOLUTION=\d+x(\d+)/)?.[1])
@@ -55,11 +55,12 @@ async function playlist(master, args, signal) {
   const best = pick(variants, args)
   if (!best) throw new Problem('Попробуйте выбрать качество до 1080p')
   // отдельная звуковая дорожка описана только в основном плейлисте
-  if (text.includes('TYPE=AUDIO')) return master
+  if (text.includes('TYPE=AUDIO')) return {url:master}
   for (const variant of variants.filter(v => v.height === best.height)) {
     try {
       const result = await load(variant.url)
-      if (result.ok && (await result.text()).includes('#EXTINF:')) return variant.url
+      const list = await result.text()
+      if (result.ok && list.includes('#EXTINF:')) return {url:variant.url, list}
     } catch {
       signal.throwIfAborted()
     }
@@ -74,7 +75,7 @@ async function rutube(args, signal) {
   if (data.acl_access?.allowed === false || data.drm_token || data.is_hidden || !master) {
     throw new Problem('RUTUBE не открыл видео. Нужна общедоступная запись')
   }
-  return {title: data.title, url: await playlist(master, args, signal)}
+  return {title: data.title, ...await playlist(master, args, signal)}
 }
 
 function jsonAfter(html, pattern) {
@@ -102,7 +103,7 @@ async function youtube(args, signal) {
   const audio = streams.adaptiveFormats?.find(f => f.url && f.mimeType.startsWith('audio/mp4'))
   const file = args.mode === 'mp3' && audio || pick((streams.formats || []).filter(f => f.mimeType.startsWith('video/mp4')), args)
   if (file) return {title: details?.title, url: file.url, direct: true}
-  if (streams.hlsManifestUrl) return {title: details?.title, url: await playlist(streams.hlsManifestUrl, args, signal)}
+  if (streams.hlsManifestUrl) return {title: details?.title, ...await playlist(streams.hlsManifestUrl, args, signal)}
   throw new Problem('Для этого видео YouTube не дал прямую ссылку на файл')
 }
 
@@ -142,7 +143,7 @@ async function vk(args, signal) {
     .map(key => ({height: Number(key.slice(3)), url: info[key]}))
   const file = pick(files, args)
   if (file) return {title: info.md_title, url: file.url, direct: true}
-  if (info.hls) return {title: info.md_title, url: await playlist(info.hls, args, signal)}
+  if (info.hls) return {title: info.md_title, ...await playlist(info.hls, args, signal)}
   throw new Problem('VK не дал ссылку на файл в этом качестве')
 }
 

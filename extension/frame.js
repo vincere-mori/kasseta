@@ -1,37 +1,56 @@
-import {Input, UrlSource, HLS_FORMATS, Output, Mp4OutputFormat, Mp3OutputFormat, StreamTarget, Conversion} from 'mediabunny'
+import {Input, BufferSource, CustomPathedSource, UrlSource, HLS_FORMATS, Output, Mp4OutputFormat, Mp3OutputFormat, StreamTarget, Conversion} from 'mediabunny'
 import {registerMp3Encoder} from '@mediabunny/mp3-encoder'
-import {Problem, valid, mediaFetch, resolveVideo} from './sources.js'
+import {Problem, mediaFetch, resolveVideo} from './sources.js'
 
 globalThis[Symbol.for('@mediabunny/mp3-encoder:workerUrl')] = chrome.runtime.getURL('mp3.js')
 registerMp3Encoder()
 
-const origin = 'https://vincere-mori.github.io'
-let active = false
-
-async function download(args, port) {
-  const controller = new AbortController()
-  const {signal} = controller
-  let input, conversion, ack
-  port.onmessage = ({data}) => {
-    if (data === 'written') ack?.()
-    if (data === 'cancel') {
-      controller.abort()
-      ack?.()
-      conversion?.cancel().catch(() => {})
-      input?.dispose()
+function vodSource(url, list, load) {
+  if (list.includes('#EXT-X-KEY:')) throw new Problem('Запись защищена')
+  if (!list.includes('#EXT-X-ENDLIST')) throw new Problem('Эфир ещё идёт')
+  const parts = list.split(/\r?\n/).filter(line => line && !line.startsWith('#')).map(line => new URL(line, url).href)
+  const ranged = list.includes('#EXT-X-BYTERANGE')
+  const positions = new Map(parts.map((path, i) => [path, i]))
+  const pending = new Map()
+  async function readPart(path) {
+    const result = await load(path)
+    if (!result.ok) throw new Error('Не удалось загрузить фрагмент')
+    const length = Number(result.headers.get('Content-Length'))
+    if (!length || length > 12 * 1024 * 1024) {
+      await result.body.cancel()
+      return null
     }
+    return result.arrayBuffer()
   }
-  try {
-    function write({data, position}) {
-      signal.throwIfAborted()
-      return new Promise(resolve => {
-        ack = resolve
-        const bytes = data.slice()
-        port.postMessage({bytes, position}, [bytes.buffer])
-      })
+
+  return new CustomPathedSource(url, async ({path,isRoot}) => {
+    if (isRoot) return new BufferSource(new TextEncoder().encode(list))
+    const index = positions.get(path)
+    if (index !== undefined && !ranged) {
+      // следующие фрагменты загружаются, пока браузер разбирает текущий
+      for (const part of parts.slice(index,index + 4)) {
+        if (!pending.has(part)) pending.set(part,readPart(part).catch(() => null))
+      }
+      const data = await pending.get(path)
+      pending.delete(path)
+      while (pending.size > 4) pending.delete(pending.keys().next().value)
+      if (data) return new BufferSource(data)
     }
-    const {url, title, direct} = await resolveVideo(args, signal)
-    port.postMessage({title: title || 'Кассета'})
+    return new UrlSource(path,{fetchFn:load,getRetryDelay:n => n < 2 ? 1 : null})
+  })
+}
+
+export async function download(args, signal, update, write) {
+  let input, conversion
+  const abort = () => {
+    conversion?.cancel().catch(() => {})
+    input?.dispose()
+  }
+  signal.addEventListener('abort',abort,{once:true})
+  try {
+    signal.throwIfAborted()
+    const {url, title, direct, list} = await resolveVideo(args, signal)
+    update('Загружаем ' + args.mode.toUpperCase() + '…')
     const load = mediaFetch(args.site, signal)
     if (direct && args.mode === 'mp4') {
       const response = await load(url)
@@ -47,16 +66,15 @@ async function download(args, port) {
         await write({data: value, position})
         position += value.length
         const progress = size ? Math.floor(position * 100 / size) : Math.floor(position / 1e6)
-        if (progress !== last) port.postMessage(size ? {progress} : {mb: progress})
+        if (progress !== last) update('Загружено ' + progress + (size ? '%' : ' МБ'), size ? progress : null)
         last = progress
       }
       if (!position || (size && position !== size)) throw new Problem('Загрузка прервалась. Попробуйте ещё раз')
-      port.postMessage({done:true})
-      return
+      return title || 'Кассета'
     }
     input = new Input({
       formats: HLS_FORMATS,
-      source: new UrlSource(url, {
+      source: list ? vodSource(url, list, load) : new UrlSource(url, {
         getRetryDelay: attempts => attempts < 2 ? 1 : null,
         fetchFn: async (resource, init) => {
           const response = await load(resource, init)
@@ -85,28 +103,13 @@ async function download(args, port) {
     let last = -1
     conversion.onProgress = fraction => {
       const progress = Math.floor(fraction * 100)
-      if (progress !== last) port.postMessage({progress})
+      if (progress !== last) update('Загружено ' + progress + '%',progress)
       last = progress
     }
     await conversion.execute()
-    port.postMessage({done: true})
-  } catch (error) {
-    if (!signal.aborted) {
-      port.postMessage({error: error instanceof Problem ? error.message : 'Не удалось прочитать видео. Проверьте ссылку или выберите другое качество'})
-    }
+    return title || 'Кассета'
   } finally {
     input?.dispose()
-    port.close()
-    active = false
+    signal.removeEventListener('abort',abort)
   }
 }
-
-window.addEventListener('message', event => {
-  if (event.origin !== origin || event.source !== parent || !event.ports[0]) return
-  const args = event.data
-  if (!args || !valid(args)) return
-  if (active) return event.ports[0].postMessage({error: 'Дождитесь окончания предыдущей загрузки'})
-  active = true
-  download(args, event.ports[0])
-})
-parent.postMessage('kasseta-ready', origin)

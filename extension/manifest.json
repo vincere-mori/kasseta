@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Кассета",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Сохраняет открытые видео и аудио с RUTUBE, YouTube и VK Видео на компьютере.",
   "host_permissions": [
     "https://*.rutube.ru/*",
@@ -9,7 +9,6 @@
     "https://www.youtube.com/*",
     "https://*.googlevideo.com/*",
     "https://vkvideo.ru/*",
-    "https://vk.com/*",
     "https://*.vkuser.net/*",
     "https://*.vk-cdn.net/*",
     "https://*.vkvd.net/*",
@@ -18,14 +17,6 @@
     "https://*.okcdn.ru/*"
   ],
   "content_scripts": [
-    {
-      "matches": [
-        "https://vincere-mori.github.io/kasseta/*"
-      ],
-      "js": [
-        "connect.js"
-      ]
-    },
     {
       "matches": [
         "https://vkvideo.ru/video_ext.php*"
@@ -38,17 +29,31 @@
       "world": "MAIN"
     }
   ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "frame.html"
-      ],
-      "matches": [
-        "https://vincere-mori.github.io/*"
-      ]
-    }
-  ],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"
+  },
+  "permissions": [
+    "activeTab",
+    "downloads"
+  ],
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "64": "icon-64.png",
+    "96": "icon-96.png",
+    "128": "icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Кассета",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
+      "64": "icon-64.png",
+      "96": "icon-96.png",
+      "128": "icon-128.png"
+    }
   }
 }

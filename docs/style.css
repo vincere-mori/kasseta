@@ -61,16 +61,17 @@ dialog a{text-decoration:underline;text-underline-offset:3px}
 #deck svg,.cassette{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #deck .film{transform:rotate(10deg);transition:transform .65s}
 .cassette{transform-style:preserve-3d;transform:rotateZ(10deg) rotateY(0);transition:transform .72s cubic-bezier(.23,.72,.23,1)}
-.cassette svg{backface-visibility:hidden}
+.side{position:absolute;inset:0;backface-visibility:hidden}
+.wheel{position:absolute;width:12.5%;aspect-ratio:1;top:36.735%;border-radius:50%;animation:spin 9s linear infinite;will-change:transform}
+.mp4 .left{left:19.028%}.mp4 .right{left:68.333%}
+.mp3 .wheel{width:10.125%;top:37.867%}
+.mp3 .left{left:27.993%}.mp3 .right{left:57.438%}
+body:not(.audio) .mp3 .wheel,.audio .mp4 .wheel,.paused .wheel{animation-play-state:paused;will-change:auto}
+.busy .wheel{animation-duration:2.5s}
 .cassette .mp3{transform:rotateY(180deg)}
 .audio .cassette{transform:rotateZ(-8deg) rotateY(180deg) scale(.97)}
 .audio #deck .film{transform:rotate(-8deg) translateY(2%)}
-.reel,.hub{transform-box:fill-box;transform-origin:center}
-.reel{animation:spin 13s linear infinite}
-.hub{animation:spin 2.1s linear infinite paused}
-.busy .hub{animation-play-state:running}
 @media(hover:hover){
-  #deck:enabled:hover .hub{animation-play-state:running}
   #deck:enabled:hover .cassette{transform:translateY(-6px) rotateZ(7deg) rotateY(-9deg)}
   .audio #deck:enabled:hover .cassette{transform:translateY(-6px) rotateZ(-5deg) rotateY(171deg) scale(.97)}
 }
