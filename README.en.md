@@ -2,11 +2,11 @@
 
 [Русский](README.md) / English
 
-Kasseta is a free video downloader for RUTUBE, VK Video and YouTube. Save a video with sound as MP4 or extract the audio as MP3. Your browser processes the file on your computer.
+Kasseta is a free video downloader for RUTUBE, VK Video and YouTube. Save a video with sound as MP4 or extract the audio as MP3. Your browser processes the file on your computer. Kasseta uses Russian if your browser is in Russian and English otherwise.
 
 | Browser | Installation |
 | --- | --- |
-| [**Firefox**](https://vincere-mori.github.io/kasseta/kasseta-firefox.xpi) | Open this link in Firefox 142 or later and click **Add**. Mozilla has signed the extension. The current Firefox version uses Russian. |
+| [**Firefox**](https://vincere-mori.github.io/kasseta/kasseta-firefox.xpi) | Open this link in Firefox 142 or later and click **Add**. Mozilla has signed the extension. |
 | [**Chrome and Yandex Browser**](https://vincere-mori.github.io/kasseta/kasseta-chromium.zip) | Extract the ZIP. Open the extensions page, enable Developer mode, click **Load unpacked** and select the folder. [Installation guide](https://vincere-mori.github.io/kasseta/en/#installation) |
 
 ## Download a video
