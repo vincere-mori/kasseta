@@ -2,4 +2,5 @@ Flask
 gunicorn
 redis
 yt-dlp
+requests
 imageio-ffmpeg

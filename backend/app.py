@@ -84,6 +84,9 @@ def download():
             except subprocess.TimeoutExpired:
                 return jsonify(error="Не удалось обработать ролик за отведённое время."), 502
             if "error" in meta:
+                details = job.stderr.decode("utf-8", "replace")
+                codes = re.findall(r"HTTP Error [0-9]{3}|timed out|fragment [0-9]+|formats ready|No video formats|options JSON|video JSON|SSL|Unable to download|not available|Requested format|Connection reset|Name or service|Temporary failure|certificate verify|connection refused|403 Forbidden|HTTP 429", details, re.I)
+                app.logger.warning("Upstream diagnostics: %s", codes[-12:])
                 return jsonify(error=meta["error"]), 422
             path = Path(temp) / ("result." + mode)
             if not reserve("bytes", path.stat().st_size, DAILY):

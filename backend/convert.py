@@ -52,11 +52,13 @@ def prepare(vid, mode, quality):
         "ffmpeg_location": get_ffmpeg_exe(),
         "quiet": True, "noprogress": True, "no_warnings": True, "fixup": "never",
         "noplaylist": True, "skip_unavailable_fragments": False,
-        "socket_timeout": 12, "retries": 2, "fragment_retries": 2,
+        "socket_timeout": 10, "retries": 1, "fragment_retries": 1, "extractor_retries": 1,
         "concurrent_fragment_downloads": 2,
     }
     with redirect_stdout(sys.stderr), YoutubeDL(options) as ydl:
-        info = ydl.extract_info(f"https://rutube.ru/video/{vid}/", ie_key="Rutube")
+        info = ydl.extract_info(f"https://rutube.ru/video/{vid}/", ie_key="Rutube", download=False)
+        print("formats ready", file=sys.stderr)
+        info = ydl.process_ie_result(info, download=True)
         source = Path(info["requested_downloads"][0]["filepath"])
     if not source.is_file() or source.stat().st_size > MAX_SOURCE:
         raise ValueError("Запись слишком большая. Выберите качество пониже.")
@@ -70,7 +72,9 @@ if __name__ == "__main__":
     except ValueError as error:
         result = {"error": str(error) if str(error).startswith(("Эфир", "Для сайта", "Доступ", "Исходник", "Запись", "Файл")) else "Не удалось прочитать запись."}
     except DownloadError as error:
-        if "Requested format" in str(error):
+        if "timed out" in str(error).lower():
+            result = {"error": "RUTUBE не ответил серверу вовремя. Повторите попытку позже."}
+        elif "Requested format" in str(error):
             result = {"error": "Такого качества нет. Выберите более высокую границу."}
         else:
             result = {"error": "RUTUBE не отдал запись. Проверьте доступ без входа или попробуйте другой ролик."}
