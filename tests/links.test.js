@@ -72,5 +72,42 @@ test('открытые файлы YouTube и VK, отказ при запрос�
   assert.equal((await resolveVideo(args,signal)).url, url)
   assert.equal((await resolveVideo({...options,site:'vk',id:'-42_124'},signal)).url, vk.params[0].url720)
   player.playabilityStatus.status = 'LOGIN_REQUIRED'
-  await assert.rejects(resolveVideo(args,signal), /без входа/)
+  await assert.rejects(resolveVideo(args,signal), /просит войти/)
+})
+
+test('YouTube повторяет запрос со входом только при LOGIN_REQUIRED', async t => {
+  const args = {...options, site:'youtube', id:'Abcd-efg_01'}
+  const requests = []
+  const link = 'https://media.googlevideo.com/file.mp4'
+  const player = {playabilityStatus:{status:'OK'}, streamingData:{formats:[{url:link, mimeType:'video/mp4', height:360}]}}
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    requests.push([url, init.credentials])
+    if (url === link) return new Response()
+    const data = init.credentials === 'include' ? player : {playabilityStatus:{status:'LOGIN_REQUIRED'}}
+    return new Response('var ytInitialPlayerResponse = ' + JSON.stringify(data))
+  })
+  const info = await resolveVideo(args, signal)
+  assert.equal(info.url, link)
+  await mediaFetch('youtube', signal)(info.url)
+  const page = 'https://www.youtube.com/watch?v=' + args.id
+  assert.deepEqual(requests, [[page,'omit'], [page,'include'], [link,'omit']])
+})
+
+test('YouTube различает проверку, недоступное видео, эфир и отсутствие файла', async t => {
+  const args = {...options, site:'youtube', id:'Abcd-efg_01'}
+  let data
+  const mock = t.mock.method(globalThis, 'fetch', async () =>
+    new Response('var ytInitialPlayerResponse = ' + JSON.stringify(data)))
+  for (const [status, extra, error] of [
+    ['LOGIN_REQUIRED', {}, /не робот/],
+    ['UNPLAYABLE', {}, /воспроизведение/],
+    ['OK', {videoDetails:{isLive:true}}, /Эфир/],
+    ['OK', {}, /прямую ссылку/],
+    ['OK', {videoDetails:{videoId:'another'}}, /плеера/]
+  ]) {
+    data = {playabilityStatus:{status,reason:'Sign in to confirm you’re not a bot'}, ...extra}
+    const count = mock.mock.callCount()
+    await assert.rejects(resolveVideo(args,signal),error)
+    assert.equal(mock.mock.callCount()-count, status === 'LOGIN_REQUIRED' ? 2 : 1)
+  }
 })

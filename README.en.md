@@ -28,7 +28,9 @@ You can close the popup. The download tab closes automatically when your file is
 | --- | --- |
 | RUTUBE | Public videos, Shorts and past broadcasts |
 | VK Video | Videos and clips with downloads enabled |
-| YouTube | Videos and Shorts that provide a direct file or stream without signing in |
+| YouTube | Videos and Shorts that provide a direct file or stream |
+
+If YouTube requires sign-in, Kasseta retries using your YouTube session in this browser. If asked to verify, open the video on YouTube and complete the check.
 
 Live streams, paid videos and protected content are unavailable.
 

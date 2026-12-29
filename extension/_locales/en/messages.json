@@ -102,7 +102,7 @@
     "message": "RUTUBE could not open this video. Try a public one"
   },
   "youtubeLogin": {
-    "message": "YouTube requires you to sign in to watch this video"
+    "message": "Sign in to YouTube in this browser, open the video and try again."
   },
   "youtubeLink": {
     "message": "YouTube did not provide a direct link for this video"
@@ -157,5 +157,14 @@
   },
   "saveFailed": {
     "message": "Could not finish saving the file"
+  },
+  "youtubeVerify": {
+    "message": "YouTube needs to verify you’re not a bot. Open the video on YouTube and complete the check."
+  },
+  "youtubePlayer": {
+    "message": "Could not read the YouTube player. Open the video and try again."
+  },
+  "youtubeUnavailable": {
+    "message": "YouTube did not allow playback of this video."
   }
 }

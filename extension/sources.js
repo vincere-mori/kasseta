@@ -30,9 +30,9 @@ export function mediaFetch(site, signal) {
   }
 }
 
-async function page(url, signal) {
+async function page(url, signal, credentials = 'omit') {
   const result = await fetch(url, {
-    credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+    credentials, referrerPolicy: 'no-referrer', redirect: 'error',
     signal: AbortSignal.any([signal, AbortSignal.timeout(25000)])
   })
   if (!result.ok) throw new Problem(t('unavailable'))
@@ -95,15 +95,30 @@ function jsonAfter(html, pattern) {
 }
 
 async function youtube(args, signal) {
-  const html = await (await page('https://www.youtube.com/watch?v=' + args.id, signal)).text()
-  const player = jsonAfter(html, /ytInitialPlayerResponse\s*=\s*/)
+  const url = 'https://www.youtube.com/watch?v=' + args.id
+  async function readPlayer(credentials) {
+    const html = await (await page(url, signal, credentials)).text()
+    return jsonAfter(html, /ytInitialPlayerResponse\s*=\s*/)
+  }
+
+  let player = await readPlayer('omit')
+  if (player?.playabilityStatus?.status === 'LOGIN_REQUIRED') {
+    player = await readPlayer('include')
+  }
+
+  const status = player?.playabilityStatus
   const details = player?.videoDetails
   const streams = player?.streamingData
-  if (details?.isLive || player?.playabilityStatus?.status !== 'OK' || !streams) {
-    throw new Problem(t('youtubeLogin'))
+  if (details?.isLive || status?.status === 'LIVE_STREAM_OFFLINE') throw new Problem(t('live'))
+  if (status?.status === 'LOGIN_REQUIRED') {
+    const verification = /not a bot|не (?:робот|бот)/i.test(status.reason)
+    throw new Problem(t(verification ? 'youtubeVerify' : 'youtubeLogin'))
   }
-  const audio = streams.adaptiveFormats?.find(f => f.url && f.mimeType.startsWith('audio/mp4'))
-  const file = args.mode === 'mp3' && audio || pick((streams.formats || []).filter(f => f.mimeType.startsWith('video/mp4')), args)
+  if (!status || (details?.videoId && details.videoId !== args.id)) throw new Problem(t('youtubePlayer'))
+  if (status.status !== 'OK') throw new Problem(t('youtubeUnavailable'))
+  if (!streams) throw new Problem(t('youtubeLink'))
+  const audio = streams.adaptiveFormats?.find(f => f.url && f.mimeType?.startsWith('audio/mp4'))
+  const file = args.mode === 'mp3' && audio || pick((streams.formats || []).filter(f => f.mimeType?.startsWith('video/mp4')), args)
   if (file) return {title: details?.title, url: file.url, direct: true}
   if (streams.hlsManifestUrl) return {title: details?.title, ...await playlist(streams.hlsManifestUrl, args, signal)}
   throw new Problem(t('youtubeLink'))
