@@ -1,10 +1,10 @@
 import {download} from './frame.js'
-import {valid} from './sources.js'
+import {t, valid} from './sources.js'
 
 const downloads = (globalThis.browser ?? chrome).downloads
 
 export async function processFile(args, signal, update) {
-  if (!valid(args)) throw new Error('Проверьте ссылку и формат')
+  if (!valid(args)) throw new Error(t('check'))
   const root = await navigator.storage.getDirectory()
   const folder = await root.getDirectoryHandle('kasseta', {create:true})
   for await (const key of folder.keys()) {
@@ -22,12 +22,12 @@ export async function processFile(args, signal, update) {
     signal.throwIfAborted()
     await writer.close()
     const result = await file.getFile()
-    if (!result.size) throw new Error('Видео оказалось пустым')
+    if (!result.size) throw new Error(t('empty'))
     const safe = title.replace(/[\\/:*?"<>|\x00-\x1f]/g, '').trim().replace(/^\.+|[. ]+$/g,'').slice(0,120)
     blobUrl = URL.createObjectURL(result)
     signal.throwIfAborted()
-    update('Сохраняем файл…',100)
-    const id = await downloads.download({url:blobUrl, filename:(safe || 'Кассета') + '.' + args.mode})
+    update(t('saving'),100)
+    const id = await downloads.download({url:blobUrl, filename:(safe || t('appName')) + '.' + args.mode})
     const cancel = () => downloads.cancel(id)
     signal.addEventListener('abort', cancel, {once:true})
     if (signal.aborted) cancel()
@@ -35,7 +35,7 @@ export async function processFile(args, signal, update) {
       for (;;) {
         const [entry] = await downloads.search({id})
         if (entry?.state === 'complete') break
-        if (entry?.state !== 'in_progress') throw new Error('Сохранение прервано')
+        if (entry?.state !== 'in_progress') throw new Error(t('saveFailed'))
         await new Promise(resolve => setTimeout(resolve, 600))
       }
     } finally {

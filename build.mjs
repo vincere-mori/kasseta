@@ -18,7 +18,7 @@ const data = {
   'LAME.txt': await readFile(encoder + '/licenses/lame/LICENSE')
 }
 const source = {}
-const sourceFiles = ['popup.html','popup.js','popup.css','vk-player.js']
+const sourceFiles = ['popup.html','popup.js','popup.css','vk-player.js','_locales/ru/messages.json','_locales/en/messages.json']
 const assets = ['tape.svg','style.css','deck.js','links.js','fonts/latin.woff2','fonts/cyrillic.woff2','fonts/OFL.txt']
 for (const file of assets) data[file] = source['docs/' + file] = await readFile('docs/' + file)
 for (const file of sourceFiles) data[file] = source['extension/' + file] = await readFile('extension/' + file)
@@ -29,7 +29,7 @@ for (const [size, file] of Object.entries(manifest.icons)) {
 
 for (const browser of ['chromium', 'firefox']) {
   const dest = 'dist/' + browser
-  await mkdir(dest + '/fonts', {recursive:true})
+  for (const dir of ['fonts', '_locales/ru', '_locales/en']) await mkdir(dest + '/' + dir, {recursive:true})
   if (browser === 'firefox') {
     manifest.action.default_area = 'navbar'
     manifest.browser_specific_settings = {gecko:{

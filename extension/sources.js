@@ -1,3 +1,5 @@
+export const t = (key, value) => chrome.i18n.getMessage(key, value)
+
 export class Problem extends Error {}
 
 const providers = {
@@ -17,7 +19,7 @@ export function mediaFetch(site, signal) {
     const target = new URL(url instanceof Request ? url.url : url)
     const allowed = providers[site].hosts.some(host => target.hostname === host || target.hostname.endsWith('.' + host))
     if (!allowed || target.protocol !== 'https:' || target.port || target.username || target.password) {
-      throw new Problem('Неизвестный адрес видео')
+      throw new Problem(t('unknown'))
     }
     const timer = new AbortController()
     const timeout = setTimeout(() => timer.abort(), 45000)
@@ -33,7 +35,7 @@ async function page(url, signal) {
     credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
     signal: AbortSignal.any([signal, AbortSignal.timeout(25000)])
   })
-  if (!result.ok) throw new Problem('Видео недоступно. Проверьте, открывается ли оно без входа')
+  if (!result.ok) throw new Problem(t('unavailable'))
   return result
 }
 
@@ -53,7 +55,7 @@ async function playlist(master, args, signal) {
     if (height) variants.push({height, url: new URL(match[2].trim(), master).href})
   }
   const best = pick(variants, args)
-  if (!best) throw new Problem('Попробуйте выбрать качество до 1080p')
+  if (!best) throw new Problem(t('tryQuality'))
   // отдельная звуковая дорожка описана только в основном плейлисте
   if (text.includes('TYPE=AUDIO')) return {url:master}
   for (const variant of variants.filter(v => v.height === best.height)) {
@@ -65,7 +67,7 @@ async function playlist(master, args, signal) {
       signal.throwIfAborted()
     }
   }
-  throw new Problem('Не удалось открыть видеопоток')
+  throw new Problem(t('stream'))
 }
 
 async function rutube(args, signal) {
@@ -73,7 +75,7 @@ async function rutube(args, signal) {
   const data = await response.json()
   const master = data.video_balancer?.m3u8 || data.video_balancer?.default
   if (data.acl_access?.allowed === false || data.drm_token || data.is_hidden || !master) {
-    throw new Problem('RUTUBE не открыл видео. Нужна общедоступная запись')
+    throw new Problem(t('rutube'))
   }
   return {title: data.title, ...await playlist(master, args, signal)}
 }
@@ -98,13 +100,13 @@ async function youtube(args, signal) {
   const details = player?.videoDetails
   const streams = player?.streamingData
   if (details?.isLive || player?.playabilityStatus?.status !== 'OK' || !streams) {
-    throw new Problem('YouTube не открыл видео без входа')
+    throw new Problem(t('youtubeLogin'))
   }
   const audio = streams.adaptiveFormats?.find(f => f.url && f.mimeType.startsWith('audio/mp4'))
   const file = args.mode === 'mp3' && audio || pick((streams.formats || []).filter(f => f.mimeType.startsWith('video/mp4')), args)
   if (file) return {title: details?.title, url: file.url, direct: true}
   if (streams.hlsManifestUrl) return {title: details?.title, ...await playlist(streams.hlsManifestUrl, args, signal)}
-  throw new Problem('Для этого видео YouTube не дал прямую ссылку на файл')
+  throw new Problem(t('youtubeLink'))
 }
 
 async function vkPlayer(owner, id, signal) {
@@ -133,18 +135,18 @@ async function vk(args, signal) {
   const info = jsonAfter(html, /(?:var\s+)?playerParams\s*=\s*/)?.params?.[0]
   if (!info) {
     const video = await vkPlayer(owner, id, signal)
-    if (video?.id !== args.id) throw new Problem('Для этого ролика VK не предлагает скачивание')
+    if (video?.id !== args.id) throw new Problem(t('vkDownload'))
     const file = pick(video.formats, args)
-    if (!file) throw new Problem('В этом качестве нет файла. Выберите до 1080p')
+    if (!file) throw new Problem(t('qualityUnavailable'))
     return {title: video.title, url: file.url, direct: true}
   }
-  if (info.live === 1) throw new Problem('Эфир ещё идёт')
+  if (info.live === 1) throw new Problem(t('live'))
   const files = Object.keys(info).filter(key => /^url\d+$/.test(key))
     .map(key => ({height: Number(key.slice(3)), url: info[key]}))
   const file = pick(files, args)
   if (file) return {title: info.md_title, url: file.url, direct: true}
   if (info.hls) return {title: info.md_title, ...await playlist(info.hls, args, signal)}
-  throw new Problem('VK не дал ссылку на файл в этом качестве')
+  throw new Problem(t('vkQuality'))
 }
 
 export function resolveVideo(args, signal) {

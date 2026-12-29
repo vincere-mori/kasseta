@@ -1,20 +1,20 @@
 import {Input, BufferSource, CustomPathedSource, UrlSource, HLS_FORMATS, Output, Mp4OutputFormat, Mp3OutputFormat, StreamTarget, Conversion} from 'mediabunny'
 import {registerMp3Encoder} from '@mediabunny/mp3-encoder'
-import {Problem, mediaFetch, resolveVideo} from './sources.js'
+import {t, Problem, mediaFetch, resolveVideo} from './sources.js'
 
 globalThis[Symbol.for('@mediabunny/mp3-encoder:workerUrl')] = chrome.runtime.getURL('mp3.js')
 registerMp3Encoder()
 
 function vodSource(url, list, load) {
-  if (list.includes('#EXT-X-KEY:')) throw new Problem('Запись защищена')
-  if (!list.includes('#EXT-X-ENDLIST')) throw new Problem('Эфир ещё идёт')
+  if (list.includes('#EXT-X-KEY:')) throw new Problem(t('protectedVideo'))
+  if (!list.includes('#EXT-X-ENDLIST')) throw new Problem(t('live'))
   const parts = list.split(/\r?\n/).filter(line => line && !line.startsWith('#')).map(line => new URL(line, url).href)
   const ranged = list.includes('#EXT-X-BYTERANGE')
   const positions = new Map(parts.map((path, i) => [path, i]))
   const pending = new Map()
   async function readPart(path) {
     const result = await load(path)
-    if (!result.ok) throw new Error('Не удалось загрузить фрагмент')
+    if (!result.ok) throw new Error(t('segment'))
     const length = Number(result.headers.get('Content-Length'))
     if (!length || length > 12 * 1024 * 1024) {
       await result.body.cancel()
@@ -50,12 +50,12 @@ export async function download(args, signal, update, write) {
   try {
     signal.throwIfAborted()
     const {url, title, direct, list} = await resolveVideo(args, signal)
-    update('Загружаем ' + args.mode.toUpperCase() + '…')
+    update(t('downloading', args.mode.toUpperCase()))
     const load = mediaFetch(args.site, signal)
     if (direct && args.mode === 'mp4') {
       const response = await load(url)
       if (!response.ok || !/^(video\/mp4|application\/octet-stream)/i.test(response.headers.get('Content-Type'))) {
-        throw new Problem('Площадка не отдала файл MP4')
+        throw new Problem(t('mp4Unavailable'))
       }
       const size = Number(response.headers.get('Content-Length'))
       const reader = response.body.getReader()
@@ -66,11 +66,11 @@ export async function download(args, signal, update, write) {
         await write({data: value, position})
         position += value.length
         const progress = size ? Math.floor(position * 100 / size) : Math.floor(position / 1e6)
-        if (progress !== last) update('Загружено ' + progress + (size ? '%' : ' МБ'), size ? progress : null)
+        if (progress !== last) update(t(size ? 'progress' : 'size', String(progress)), size ? progress : null)
         last = progress
       }
-      if (!position || (size && position !== size)) throw new Problem('Загрузка прервалась. Попробуйте ещё раз')
-      return title || 'Кассета'
+      if (!position || (size && position !== size)) throw new Problem(t('interrupted'))
+      return title || t('appName')
     }
     input = new Input({
       formats: HLS_FORMATS,
@@ -80,8 +80,8 @@ export async function download(args, signal, update, write) {
           const response = await load(resource, init)
           if (response.ok && /mpegurl/i.test(response.headers.get('Content-Type') || '')) {
             const list = await response.clone().text()
-            if (list.includes('#EXT-X-KEY:')) throw new Problem('Запись защищена')
-            if (list.includes('#EXTINF:') && !list.includes('#EXT-X-ENDLIST')) throw new Problem('Эфир ещё идёт')
+            if (list.includes('#EXT-X-KEY:')) throw new Problem(t('protectedVideo'))
+            if (list.includes('#EXTINF:') && !list.includes('#EXT-X-ENDLIST')) throw new Problem(t('live'))
           }
           return response
         }
@@ -98,16 +98,16 @@ export async function download(args, signal, update, write) {
     })
     if (!conversion.isValid || !conversion.utilizedTracks.some(t => t.isAudioTrack()) ||
         (!audio && !conversion.utilizedTracks.some(t => t.isVideoTrack()))) {
-      throw new Problem(audio ? 'Браузер не смог прочитать звуковую дорожку' : 'Не удалось получить видео со звуком')
+      throw new Problem(audio ? t('audioFailed') : t('videoFailed'))
     }
     let last = -1
     conversion.onProgress = fraction => {
       const progress = Math.floor(fraction * 100)
-      if (progress !== last) update('Загружено ' + progress + '%',progress)
+      if (progress !== last) update(t('progress', String(progress)),progress)
       last = progress
     }
     await conversion.execute()
-    return title || 'Кассета'
+    return title || t('appName')
   } finally {
     input?.dispose()
     signal.removeEventListener('abort',abort)

@@ -1,13 +1,28 @@
+const t = (key, value) => chrome.i18n.getMessage(key, value)
 const api = globalThis.browser ?? chrome
 const byId = id => document.getElementById(id)
 const form = document.querySelector('form')
 const url = byId('url')
 const quality = byId('quality')
 const message = byId('status')
-const hint = message.textContent
+const hint = t('hint')
+document.documentElement.lang = t('language')
+document.title = t('appName')
+for (const element of document.querySelectorAll('[data-text]')) {
+  element.textContent = t(element.dataset.text)
+}
+for (const element of document.querySelectorAll('[data-label]')) {
+  element.setAttribute('aria-label', t(element.dataset.label))
+}
+url.placeholder = t('placeholder')
+if (t('language') === 'en') {
+  document.querySelector('.brand').href += 'en/'
+  document.querySelector('.help').href = document.querySelector('.brand').href + '#usage'
+}
+
 const formats = {
-  mp4: [['1080', 'До 1080p'], ['720', 'До 720p'], ['480', 'До 480p'], ['360', 'До 360p']],
-  mp3: [['192', '192 кбит/с'], ['128', '128 кбит/с'], ['256', '256 кбит/с']]
+  mp4: ['1080', '720', '480', '360'].map(q => [q, t('resolution', q)]),
+  mp3: ['192', '128', '256'].map(q => [q, t('bitrate', q)])
 }
 const picked = {}
 
@@ -20,7 +35,7 @@ function reset() {
   url.removeAttribute('aria-invalid')
   byId('paste').hidden = !!url.value
   byId('clear').hidden = !url.value
-  report(parseLink(url.value) ? 'Можно скачивать' : hint)
+  report(parseLink(url.value) ? t('ready') : hint)
 }
 
 function choose() {
@@ -29,7 +44,7 @@ function choose() {
   document.body.classList.toggle('audio', audio)
   quality.replaceChildren(...formats[mode].map(([key, text]) => new Option(text, key)))
   if (picked[mode]) quality.value = picked[mode]
-  byId('download').querySelector('span').textContent = 'Скачать ' + mode.toUpperCase()
+  byId('download').querySelector('span').textContent = t('download', mode.toUpperCase())
   drawTape(audio, quality.value)
   reset()
 }
@@ -64,7 +79,7 @@ byId('paste').onclick = async () => {
     url.value = value
     reset()
   } catch {
-    report('Вставьте ссылку вручную в поле выше.')
+    report(t('manual'))
   }
   url.focus()
 }
@@ -115,7 +130,7 @@ async function startJob(state) {
   function update(text, progress, end = false, error = false) {
     Object.assign(state,{text, progress, end, error})
     display(state)
-    document.title = text + ' | Кассета'
+    document.title = text + ' | ' + t('appName')
     channel.postMessage({state})
   }
   byId('cancel').onclick = () => controller.abort()
@@ -124,21 +139,21 @@ async function startJob(state) {
     if (data.query && !state.end) channel.postMessage({state})
   }
   window.addEventListener('pagehide', () => {
-    if (!state.end) channel.postMessage({state:{...state,text:'Загрузка остановлена',end:true}})
+    if (!state.end) channel.postMessage({state:{...state,text:t('stopped'),end:true}})
   })
-  update('Открываем видео…')
+  update(t('opening'))
   try {
     const {processFile} = await import('./process.js')
     await processFile({...parseLink(state.link),mode:state.mode,quality:state.quality}, controller.signal, update)
-    update('Файл в загрузках браузера', 100, true)
+    update(t('complete'), 100, true)
     window.close()
   } catch (error) {
     if (controller.signal.aborted) {
-      update('Загрузка отменена', null, true)
+      update(t('cancelled'), null, true)
       window.close()
     } else {
-      const text = error.name === 'QuotaExceededError' ? 'Не хватает места на диске' :
-        error.name === 'Error' ? error.message : 'Не удалось скачать видео. Попробуйте другое качество'
+      const text = error.name === 'QuotaExceededError' ? t('space') :
+        error.name === 'Error' ? error.message : t('failed')
       update(text, null, true, true)
     }
   }
@@ -150,18 +165,18 @@ form.onsubmit = async event => {
   const video = parseLink(url.value)
   if (!video) {
     url.setAttribute('aria-invalid','true')
-    report('Вставьте ссылку на видео с RUTUBE, YouTube или VK', true)
+    report(t('invalid'), true)
     url.focus()
     return
   }
   const state = {id:crypto.randomUUID(),mode:form.elements.mode.value,quality:quality.value,link:canonical(video)}
   if (document.body.classList.contains('job')) return startJob(state)
-  display({...state,text:'Открываем видео…'})
+  display({...state,text:t('opening')})
   try {
     const hash = new URLSearchParams(state)
     await api.tabs.create({url:chrome.runtime.getURL('popup.html') + '#' + hash, active:false})
   } catch {
-    display({...state,text:'Не удалось запустить загрузку',end:true,error:true})
+    display({...state,text:t('startFailed'),end:true,error:true})
   }
 }
 

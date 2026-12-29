@@ -1,0 +1,161 @@
+{
+  "language": {
+    "message": "ru"
+  },
+  "appName": {
+    "message": "Кассета"
+  },
+  "description": {
+    "message": "Сохраняет открытые видео и аудио с RUTUBE, YouTube и VK Видео на компьютере."
+  },
+  "help": {
+    "message": "Как скачать"
+  },
+  "section": {
+    "message": "Скачать видео или звук"
+  },
+  "link": {
+    "message": "Ссылка на видео"
+  },
+  "placeholder": {
+    "message": "Вставьте ссылку на видео"
+  },
+  "pasteLink": {
+    "message": "Вставить ссылку"
+  },
+  "clear": {
+    "message": "Очистить ссылку"
+  },
+  "paste": {
+    "message": "Вставить"
+  },
+  "format": {
+    "message": "Формат файла"
+  },
+  "video": {
+    "message": "Видео"
+  },
+  "audio": {
+    "message": "Аудио"
+  },
+  "quality": {
+    "message": "Качество"
+  },
+  "cancel": {
+    "message": "Отменить"
+  },
+  "hint": {
+    "message": "Откройте видео или вставьте ссылку"
+  },
+  "download": {
+    "message": "Скачать $1"
+  },
+  "resolution": {
+    "message": "До $1p"
+  },
+  "bitrate": {
+    "message": "$1 кбит/с"
+  },
+  "ready": {
+    "message": "Можно скачивать"
+  },
+  "manual": {
+    "message": "Вставьте ссылку вручную в поле выше."
+  },
+  "stopped": {
+    "message": "Загрузка остановлена"
+  },
+  "opening": {
+    "message": "Открываем видео…"
+  },
+  "complete": {
+    "message": "Файл в загрузках браузера"
+  },
+  "cancelled": {
+    "message": "Загрузка отменена"
+  },
+  "space": {
+    "message": "Не хватает места на диске"
+  },
+  "failed": {
+    "message": "Не удалось скачать видео. Попробуйте другое качество"
+  },
+  "invalid": {
+    "message": "Вставьте ссылку на видео с RUTUBE, YouTube или VK"
+  },
+  "startFailed": {
+    "message": "Не удалось запустить загрузку"
+  },
+  "unknown": {
+    "message": "Неизвестный адрес видео"
+  },
+  "unavailable": {
+    "message": "Видео недоступно. Проверьте, открывается ли оно без входа"
+  },
+  "tryQuality": {
+    "message": "Попробуйте выбрать качество до 1080p"
+  },
+  "stream": {
+    "message": "Не удалось открыть видеопоток"
+  },
+  "rutube": {
+    "message": "RUTUBE не открыл видео. Нужна общедоступная запись"
+  },
+  "youtubeLogin": {
+    "message": "YouTube не открыл видео без входа"
+  },
+  "youtubeLink": {
+    "message": "Для этого видео YouTube не дал прямую ссылку на файл"
+  },
+  "vkDownload": {
+    "message": "Для этого ролика VK не предлагает скачивание"
+  },
+  "qualityUnavailable": {
+    "message": "В этом качестве нет файла. Выберите до 1080p"
+  },
+  "live": {
+    "message": "Эфир ещё идёт"
+  },
+  "vkQuality": {
+    "message": "VK не дал ссылку на файл в этом качестве"
+  },
+  "protectedVideo": {
+    "message": "Запись защищена"
+  },
+  "segment": {
+    "message": "Не удалось загрузить фрагмент"
+  },
+  "downloading": {
+    "message": "Загружаем $1…"
+  },
+  "mp4Unavailable": {
+    "message": "Площадка не отдала файл MP4"
+  },
+  "progress": {
+    "message": "Загружено $1%"
+  },
+  "size": {
+    "message": "Загружено $1 МБ"
+  },
+  "interrupted": {
+    "message": "Загрузка прервалась. Попробуйте ещё раз"
+  },
+  "audioFailed": {
+    "message": "Браузер не смог прочитать звуковую дорожку"
+  },
+  "videoFailed": {
+    "message": "Не удалось получить видео со звуком"
+  },
+  "check": {
+    "message": "Проверьте ссылку и формат"
+  },
+  "empty": {
+    "message": "Видео оказалось пустым"
+  },
+  "saving": {
+    "message": "Сохраняем файл…"
+  },
+  "saveFailed": {
+    "message": "Сохранение прервано"
+  }
+}

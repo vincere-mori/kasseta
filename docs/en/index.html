@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <meta name="description" content="Download videos from RUTUBE, VK Video and YouTube as MP4 or save audio as MP3. Kasseta is a free extension for Firefox, Chrome and Yandex Browser.">
+  <title>Kasseta | Video downloader for RUTUBE, VK Video and YouTube</title>
+  <link rel="icon" href="../tape.svg">
+  <link rel="stylesheet" href="../style.css?v=11">
+  <link rel="stylesheet" href="../site.css?v=13">
+  <script defer src="../deck.js?v=13"></script>
+  <link rel="alternate" type="application/x-xpinstall" href="../kasseta-firefox.xpi">
+  <link rel="canonical" href="https://vincere-mori.github.io/kasseta/en/">
+  <link rel="alternate" hreflang="ru" href="https://vincere-mori.github.io/kasseta/">
+  <link rel="alternate" hreflang="en" href="https://vincere-mori.github.io/kasseta/en/">
+  <link rel="alternate" hreflang="x-default" href="https://vincere-mori.github.io/kasseta/">
+  <meta property="og:title" content="Kasseta | Download videos as MP4 or MP3">
+  <meta property="og:description" content="A free extension for Firefox, Chrome and Yandex Browser">
+  <meta property="og:image" content="https://vincere-mori.github.io/kasseta/en/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kasseta video and audio downloader">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://vincere-mori.github.io/kasseta/en/">
+  <script type="module" src="../app.js?v=13"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img width="43" height="43" src="../tape.svg" alt="">Kasseta</a>
+    <nav>
+      <a id="help" aria-label="How to download" href="#usage"><svg aria-hidden="true" class="icon help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.25c-1 .75-2 1.25-2 2.75M12 17h.01"/></svg><span>How to download</span></a>
+      <a href="../" lang="ru" hreflang="ru" aria-label="Русский">RU</a>
+      <a href="https://github.com/vincere-mori/kasseta" target="_blank" rel="noopener" aria-label="Kasseta on GitHub"><svg aria-hidden="true" class="icon github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .9a11.2 11.2 0 0 0-3.55 21.83c.56.1.76-.25.76-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.73 2.64 1.23 3.28.94.1-.73.39-1.23.71-1.51-2.5-.29-5.12-1.26-5.12-5.56 0-1.23.44-2.23 1.16-3.02-.12-.28-.51-1.42.11-2.97 0 0 .94-.31 3.09 1.15a10.7 10.7 0 0 1 5.63 0c2.14-1.46 3.08-1.15 3.08-1.15.62 1.55.23 2.69.12 2.97a4.38 4.38 0 0 1 1.15 3.02c0 4.31-2.63 5.27-5.13 5.55.4.35.76 1.04.76 2.1v3.09c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .9Z"/></svg><span>GitHub</span><svg aria-hidden="true" class="icon up" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <button id="deck" type="button" aria-label="Switch to MP3"><span class="cassette" aria-hidden="true"></span></button>
+    <section>
+      <h1>Download <span id="kind">video</span><br>in your browser<span class="period">.</span></h1>
+      <p class="intro">Save videos from RUTUBE, VK Video and YouTube as MP4, or download just the audio as MP3. Free for desktop browsers.</p>
+      <div class="browsers" role="group" aria-label="Your browser">
+        <button data-browser="firefox" aria-pressed="true">Firefox</button>
+        <button data-browser="chrome" aria-pressed="false">Chrome</button>
+        <button data-browser="yandex" aria-pressed="false">Yandex Browser</button>
+      </div>
+      <a id="download" href="../kasseta-firefox.xpi">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <span>Install in Firefox</span>
+      </a>
+      <details id="installation" open>
+        <summary>How to install</summary>
+        <div id="signed">
+          <p>The current Firefox version uses Russian. In Firefox 142 or later, click "Install in Firefox", then "Add". If Firefox saves a file, open <code>about:addons</code>, click the gear icon and choose "Install Add-on From File".</p>
+        </div>
+        <div id="chromium" hidden>
+          <ol>
+            <li>Extract the ZIP file to a folder.</li>
+            <li>Open <code id="address">chrome://extensions</code> and turn on Developer mode.</li>
+            <li>Click "Load unpacked" and select the folder containing manifest.json.</li>
+          </ol>
+        </div>
+      </details>
+    </section>
+  </main>
+  <section id="usage">
+    <h2>How to download a video</h2>
+    <ol>
+      <li>Open a video. In your browser’s extensions menu, click the orange cassette.</li>
+      <li>Check the link in the popup. If the field is empty, paste the video link.</li>
+      <li>Choose a quality and click "Download MP4". For sound only, select "Audio" and click "Download MP3". The download tab closes automatically.</li>
+    </ol>
+    <p>Works with public RUTUBE videos and Shorts, and VK videos and clips that allow downloads. YouTube often does not provide a direct download link. Live streams, paid and protected videos are unavailable.</p>
+  </section>
+  <footer>
+    <span>Download your own videos or get permission from the creator</span>
+    <a href="https://github.com/vincere-mori/kasseta">Source code</a>
+  </footer>
+</body>
+</html>

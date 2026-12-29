@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Кассета",
-  "version": "1.1.0",
-  "description": "Сохраняет открытые видео и аудио с RUTUBE, YouTube и VK Видео на компьютере.",
+  "name": "__MSG_appName__",
+  "version": "1.2.0",
+  "description": "__MSG_description__",
   "host_permissions": [
     "https://*.rutube.ru/*",
     "https://*.rtbcdn.ru/*",
@@ -46,7 +46,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Кассета",
+    "default_title": "__MSG_appName__",
     "default_icon": {
       "16": "icon-16.png",
       "32": "icon-32.png",
@@ -55,5 +55,6 @@
       "96": "icon-96.png",
       "128": "icon-128.png"
     }
-  }
+  },
+  "default_locale": "en"
 }

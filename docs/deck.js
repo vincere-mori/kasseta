@@ -3,6 +3,7 @@ document.addEventListener('visibilitychange', () => document.body.classList.togg
 document.body.classList.toggle('paused', document.hidden)
 
 function drawTape(audio, quality) {
-  deck.setAttribute('aria-label', audio ? 'Переключить на MP4' : 'Переключить на MP3')
+  const label = document.documentElement.lang === 'en' ? 'Switch to ' : 'Переключить на '
+  deck.setAttribute('aria-label', label + (audio ? 'MP4' : 'MP3'))
   deck.querySelector(audio ? '.mp3 .setting' : '.mp4 .setting').textContent = quality + (audio ? ' kbps' : 'p')
 }

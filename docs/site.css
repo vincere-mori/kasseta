@@ -31,3 +31,8 @@ footer a{color:var(--ink)}
   #usage h2{margin-bottom:20px}
 }
 @media(max-width:380px){.browsers button{font-size:12px}.intro{font-size:15px}}
+
+:lang(en) h1{font-size:clamp(36px,4.9vw,74px)}
+@media(min-width:421px){#help span{display:inline}}
+@media(max-width:760px){:lang(en) h1{font-size:clamp(30px,9vw,48px)}}
+@media(max-width:420px){nav a{min-height:32px}}

@@ -1,0 +1,161 @@
+{
+  "language": {
+    "message": "en"
+  },
+  "appName": {
+    "message": "Kasseta"
+  },
+  "description": {
+    "message": "Save public videos from RUTUBE, YouTube and VK Video as MP4 or MP3 files on your computer."
+  },
+  "help": {
+    "message": "How to download"
+  },
+  "section": {
+    "message": "Download video or audio"
+  },
+  "link": {
+    "message": "Video link"
+  },
+  "placeholder": {
+    "message": "Paste a video link"
+  },
+  "pasteLink": {
+    "message": "Paste link"
+  },
+  "clear": {
+    "message": "Clear link"
+  },
+  "paste": {
+    "message": "Paste"
+  },
+  "format": {
+    "message": "File format"
+  },
+  "video": {
+    "message": "Video"
+  },
+  "audio": {
+    "message": "Audio"
+  },
+  "quality": {
+    "message": "Quality"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "hint": {
+    "message": "Open a video or paste its link"
+  },
+  "download": {
+    "message": "Download $1"
+  },
+  "resolution": {
+    "message": "Up to $1p"
+  },
+  "bitrate": {
+    "message": "$1 kbps"
+  },
+  "ready": {
+    "message": "Ready to download"
+  },
+  "manual": {
+    "message": "Paste the link in the field above."
+  },
+  "stopped": {
+    "message": "Download stopped"
+  },
+  "opening": {
+    "message": "Opening video…"
+  },
+  "complete": {
+    "message": "Saved to your downloads"
+  },
+  "cancelled": {
+    "message": "Download cancelled"
+  },
+  "space": {
+    "message": "Not enough disk space"
+  },
+  "failed": {
+    "message": "Download failed. Try a different quality setting"
+  },
+  "invalid": {
+    "message": "Paste a link from RUTUBE, YouTube or VK Video"
+  },
+  "startFailed": {
+    "message": "Could not start the download"
+  },
+  "unknown": {
+    "message": "Unknown video address"
+  },
+  "unavailable": {
+    "message": "Video unavailable. Check if it plays without signing in"
+  },
+  "tryQuality": {
+    "message": "Try selecting up to 1080p"
+  },
+  "stream": {
+    "message": "Could not open the video stream"
+  },
+  "rutube": {
+    "message": "RUTUBE could not open this video. Try a public one"
+  },
+  "youtubeLogin": {
+    "message": "YouTube requires you to sign in to watch this video"
+  },
+  "youtubeLink": {
+    "message": "YouTube did not provide a direct link for this video"
+  },
+  "vkDownload": {
+    "message": "VK does not offer a download for this video"
+  },
+  "qualityUnavailable": {
+    "message": "Quality unavailable. Try selecting up to 1080p"
+  },
+  "live": {
+    "message": "This stream is still live"
+  },
+  "vkQuality": {
+    "message": "VK did not provide a link at this quality"
+  },
+  "protectedVideo": {
+    "message": "This video is protected"
+  },
+  "segment": {
+    "message": "Could not download a video segment"
+  },
+  "downloading": {
+    "message": "Downloading $1…"
+  },
+  "mp4Unavailable": {
+    "message": "The site did not provide an MP4 file"
+  },
+  "progress": {
+    "message": "Downloaded $1%"
+  },
+  "size": {
+    "message": "Downloaded $1 MB"
+  },
+  "interrupted": {
+    "message": "Download interrupted. Try again"
+  },
+  "audioFailed": {
+    "message": "The browser could not read the audio track"
+  },
+  "videoFailed": {
+    "message": "Could not download the video with sound"
+  },
+  "check": {
+    "message": "Check the link and file format"
+  },
+  "empty": {
+    "message": "The video file is empty"
+  },
+  "saving": {
+    "message": "Saving file…"
+  },
+  "saveFailed": {
+    "message": "Could not finish saving the file"
+  }
+}

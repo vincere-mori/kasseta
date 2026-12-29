@@ -4,6 +4,18 @@ import {readFile} from 'node:fs/promises'
 import {runInNewContext} from 'node:vm'
 import {mediaFetch, valid, resolveVideo} from '../extension/sources.js'
 
+const messages = JSON.parse(await readFile('extension/_locales/ru/messages.json', 'utf8'))
+globalThis.chrome = {i18n: {getMessage: key => messages[key].message}}
+
+test('оба языка содержат одинаковые сообщения', async () => {
+  const en = JSON.parse(await readFile('extension/_locales/en/messages.json', 'utf8'))
+  assert.deepEqual(Object.keys(messages).sort(), Object.keys(en).sort())
+  for (const [key, {message}] of Object.entries(en)) {
+    assert.ok(message && !/[а-яё]/i.test(message), key)
+    assert.deepEqual(message.match(/\$\d/g), messages[key].message.match(/\$\d/g))
+  }
+})
+
 const parse = runInNewContext(await readFile('docs/links.js','utf8') + '\nparseLink', {URL})
 const video = 'abcdef0123456789'.repeat(2)
 const options = {mode:'mp4', quality:'720'}
