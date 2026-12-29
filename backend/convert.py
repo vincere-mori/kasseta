@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from urllib.parse import urlsplit
 
 from imageio_ffmpeg import get_ffmpeg_exe
 from yt_dlp import YoutubeDL
@@ -58,8 +59,27 @@ def prepare(vid, mode, quality):
     with redirect_stdout(sys.stderr), YoutubeDL(options) as ydl:
         info = ydl.extract_info(f"https://rutube.ru/video/{vid}/", ie_key="Rutube", download=False)
         print("formats ready", file=sys.stderr)
-        info = ydl.process_ie_result(info, download=True)
-        source = Path(info["requested_downloads"][0]["filepath"])
+        primary = info["format_id"]
+        variants = [item for item in info["formats"] if item.get("format_id") == primary]
+        variants += [item for item in info["formats"] if item.get("height") == info.get("height")
+                    and item.get("vcodec") == info.get("vcodec") and item.get("acodec") == info.get("acodec")]
+        servers = {}
+        for item in variants:
+            host = urlsplit(item["url"]).hostname
+            servers.setdefault(host, item)
+        order = sorted(servers, key=lambda host: not host.endswith(".rtbcdn.ru"))
+        for index, host in enumerate(order):
+            variant = servers[host]
+            ydl.params["outtmpl"]["default"] = f"source{index}.%(ext)s"
+            try:
+                item = dict(info, **variant, formats=[variant])
+                result = ydl.process_ie_result(item, download=True)
+                source = Path(result["requested_downloads"][0]["filepath"])
+                break
+            except DownloadError as exc:
+                if index == len(order) - 1 or not any(s in str(exc).lower() for s in
+                        ("timed out", "connection reset", "connection refused", "temporary failure")):
+                    raise
     if not source.is_file() or source.stat().st_size > MAX_SOURCE:
         raise ValueError("Запись слишком большая. Выберите качество пониже.")
     convert(source, Path("result." + mode), mode, quality)
