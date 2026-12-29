@@ -4,7 +4,7 @@
 
 [**Скачать и установить**](https://vincere-mori.github.io/kasseta/) для Firefox, Chrome и Яндекс Браузера
 
-В Firefox установка пока временная. После перезапуска браузера нужно снова выбрать скачанный ZIP.
+[Установить в Firefox](https://vincere-mori.github.io/kasseta/kasseta-firefox.xpi)
 
 ## Как скачать видео
 

@@ -10,12 +10,13 @@
   <link rel="stylesheet" href="style.css?v=11">
   <link rel="stylesheet" href="site.css">
   <script defer src="deck.js?v=11"></script>
+  <link rel="alternate" type="application/x-xpinstall" href="kasseta-firefox.xpi">
   <link rel="canonical" href="https://vincere-mori.github.io/kasseta/">
   <meta property="og:title" content="Кассета | Скачивание видео в MP4 и MP3">
   <meta property="og:description" content="Расширение для Firefox, Chrome и Яндекс Браузера">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://vincere-mori.github.io/kasseta/">
-  <script type="module" src="app.js?v=11"></script>
+  <script type="module" src="app.js?v=12"></script>
 </head>
 <body>
   <header>
@@ -35,21 +36,14 @@
         <button data-browser="chrome" aria-pressed="false">Chrome</button>
         <button data-browser="yandex" aria-pressed="false">Яндекс Браузер</button>
       </div>
-      <a id="download" href="kasseta-firefox.zip" download>
+      <a id="download" href="kasseta-firefox.xpi">
         <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        <span>Скачать для Firefox</span>
+        <span>Установить в Firefox</span>
       </a>
       <details id="installation" open>
         <summary>Как установить</summary>
-        <div id="firefox">
-          <ol>
-            <li>Введите в адресную строку <code>about:debugging#/runtime/this-firefox</code> и нажмите Enter.</li>
-            <li>Нажмите "Загрузить временное дополнение" и выберите скачанный ZIP.</li>
-          </ol>
-          <p>Пока установка временная. После перезапуска Firefox выберите тот же ZIP ещё раз.</p>
-        </div>
-        <div id="signed" hidden>
-          <p>Нажмите "Добавить" в окне Firefox. Если браузер сохранил файл, откройте <code>about:addons</code> и выберите в меню с шестерёнкой "Установить дополнение из файла".</p>
+        <div id="signed">
+          <p>Нажмите "Установить в Firefox" и подтвердите установку кнопкой "Добавить". Если браузер сохранил файл, откройте <code>about:addons</code> и выберите в меню с шестерёнкой "Установить дополнение из файла".</p>
         </div>
         <div id="chromium" hidden>
           <ol>
