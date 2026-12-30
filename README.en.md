@@ -6,7 +6,7 @@ Kasseta is a free video downloader for RUTUBE, VK Video and YouTube. Save a vide
 
 | Browser | Installation |
 | --- | --- |
-| [**Firefox 1.2.19**](https://vincere-mori.github.io/kasseta/kasseta-firefox.xpi) | Open this link in Firefox 142 or later and click **Add**. Mozilla has signed the extension. |
+| [**Firefox 1.2.26**](https://vincere-mori.github.io/kasseta/kasseta-firefox.xpi) | Open this link in Firefox 142 or later and click **Add**. Mozilla has signed the extension. |
 | [**Chrome and Yandex Browser (1.2.26)**](https://vincere-mori.github.io/kasseta/kasseta-chromium.zip) | Extract the ZIP. Open the extensions page, enable Developer mode, click **Load unpacked** and select the folder. [Installation guide](https://vincere-mori.github.io/kasseta/en/#installation) |
 
 ## Download a video
@@ -25,8 +25,6 @@ The download continues in the background. Click the Kasseta icon again to check 
 ### YouTube in Firefox
 
 Open the video, leave **Fast** selected and click **Download MP4**. If a ready-made MP4 isn't available, Kasseta opens a muted tab. Leave it open. Kasseta skips ahead, retries missing sections and closes the tab when done.
-
-**Turbo** is available in [Firefox 1.2.26 (ZIP)](https://vincere-mori.github.io/kasseta/kasseta-firefox.zip) until you restart the browser. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the ZIP without extracting it.
 
 On YouTube, click **Turbo** above the cassette, then **Download MP4**. For videos of 5 minutes or longer, Kasseta can download two sections in parallel in two muted tabs. This uses more power. Click **Cancel** once to stop both tabs.
 

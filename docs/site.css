@@ -10,10 +10,6 @@ main section{max-width:555px}
 #installation{margin:22px 0 0;padding-bottom:0}
 #installation p,#usage p{color:var(--muted);font-size:14px;margin:10px 0 0}
 #installation li{margin-bottom:5px}
-#turbo{margin-top:12px;font-size:14px}
-#turbo summary{cursor:pointer;font-weight:600}
-#turbo a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-#turbo code{overflow-wrap:anywhere;white-space:normal}
 #installation ol{font-size:14px;margin-top:10px;font-weight:450}
 #usage{border-top:1px solid var(--line);padding:48px 1.35% 56px}
 #usage h2{font-size:clamp(30px,3.2vw,52px);letter-spacing:-.05em;margin:0 0 26px}
