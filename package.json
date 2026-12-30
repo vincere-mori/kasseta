@@ -1,8 +1,10 @@
 {
   "dependencies": {
+    "@mediabunny/aac-encoder": "1.66.8",
     "@mediabunny/mp3-encoder": "^1.66.8",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
+    "googlevideo": "5.2.0",
     "mediabunny": "^1.66.8"
   },
   "name": "kasseta",

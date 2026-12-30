@@ -17,8 +17,91 @@ fieldset label{padding:0 11px}
 fieldset label .icon{display:block;width:18px}
 fieldset small{display:none}
 select{padding:10px 20px 10px 0}
-#download,#cancel{height:49px;border-radius:12px;font-size:17px}
+#download,#cancel,#resume{height:49px;border-radius:12px;font-size:17px}
+.actions{display:flex;gap:8px}
+.actions button{flex:1}
+#resume{background:var(--orange);color:#21150f;font-weight:740;letter-spacing:-.5px;box-shadow:inset 0 1px #ff966e,0 3px #c43d12}
+#resume:hover{background:#ff6b3d}
+#resume:active{transform:translateY(2px)}
+#resume:not([hidden])+#cancel{background:transparent;color:var(--ink);border:1px solid var(--line);gap:6px}
 .below{margin-top:14px;min-height:18px;font-size:13px}
 #bar{width:100%;height:6px;accent-color:#e64918;margin-top:16px;display:block}
-body.job{margin:0 auto;justify-content:center;min-height:100vh}
-html:has(.job){width:auto}
+
+#openUmp{display:block;margin:8px auto 0;padding:5px 10px;font-size:13px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+#openUmp:hover{color:var(--ink);text-decoration-color:currentColor}
+.busy #openUmp{display:none}
+
+main{position:relative}
+#turbo{position:absolute;right:0;top:10px;display:flex;align-items:center;gap:5px;padding:7px 11px;min-height:32px;border:1.5px solid var(--ink);border-radius:6px;box-shadow:0 2px var(--ink);background:var(--paper);color:var(--ink);font-weight:800;font-size:13px;letter-spacing:-.2px;transform:rotate(-5deg)}
+#turbo svg{width:19px}
+#turbo:hover:not(:disabled){background:#d3fffc}
+#turbo:active:not(:disabled){transform:rotate(-5deg) translateY(2px);box-shadow:none}
+#turbo:disabled{cursor:default}
+
+html:has(.turbo),body.turbo{
+  color-scheme:dark;
+  --paper:#10101c;
+  --ink:#f7f5ff;
+  --line:#38374d;
+  --muted:#c8c6dc;
+  --ice:#5ff9f0;
+  --pink:#ff67bc;
+}
+main:before{
+  opacity:0;transition:opacity .45s;
+  content:"";position:absolute;pointer-events:none;inset:0 -18px auto;height:190px;
+  background:radial-gradient(ellipse 46% 62% at 28% 50%,#16baff42,transparent),
+    radial-gradient(ellipse 45% 60% at 67% 52%,#fc288c45,transparent);
+}
+.turbo main:before{opacity:1}
+.turbo .brand img{filter:hue-rotate(152deg) brightness(1.5)}
+.turbo :focus-visible,.turbo .select:focus-within,.turbo label:has(:focus-visible){outline-color:var(--ice)}
+.turbo #turbo,.turbo #turbo:hover:not(:disabled){
+  border-color:#ff98d0;background:var(--pink);color:#1d0d22;
+  box-shadow:0 2px #af1266,0 0 16px #fc309557;
+}
+.turbo .input{background:#1b1b2b;border-color:#535169}
+.turbo .input:focus-within{border-color:var(--ice)}
+.turbo .input:has([aria-invalid=true]){border-color:var(--pink)}
+.turbo .input .link{color:var(--ice)}
+.turbo .input button,.turbo fieldset label{background:#2b2b40}
+.turbo .input button:hover,.turbo fieldset label:hover{background:#3c3b57}
+.turbo fieldset label:has(:checked){background:var(--ink);color:var(--paper)}
+.turbo .select{background:#321c37;border-color:var(--pink);color:#ff9fd6}
+.turbo option{color:var(--ink);background:var(--paper)}
+.turbo #download,.turbo #resume{color:#041d26;background:var(--ice);box-shadow:inset 0 1px #cdfffd,0 3px #008f97,0 6px 20px #08dbf31a}
+.turbo #download:hover,.turbo #resume:hover{background:#8dfffb}
+.turbo #cancel{background:#34334b}
+.turbo #bar{accent-color:var(--ice)}
+.turbo #status.error{color:#ff90a2}
+
+html,body,header,.input,.select,fieldset label,button,.input .link,.brand img,.below,#openUmp{
+  transition:background-color .38s,color .35s,border-color .35s,box-shadow .32s,filter .35s,transform .15s;
+}
+#deck .cassette,#deck .film{
+  transition:transform .65s cubic-bezier(.23,.72,.23,1),opacity .3s .09s,visibility 0s;
+}
+.turbo #deck .cassette,.turbo #deck .film{
+  opacity:0;visibility:hidden;transition:opacity .24s,visibility 0s .24s;
+}
+.turbo #deck .wheel{animation-play-state:paused;will-change:auto}
+.boost{
+  opacity:0;visibility:hidden;transform:rotate(10deg) scale(.93);
+  transition:transform .56s cubic-bezier(.35,.08,.22,1),opacity .27s,visibility 0s .56s;
+}
+.turbo .boost{
+  opacity:1;visibility:visible;transform:translate(-3px,7px) rotate(-7deg);
+  transition:transform .72s cubic-bezier(.19,1.5,.39,1),opacity .32s .05s,visibility 0s;
+}
+.turbo .rotor{animation:wind-up .94s cubic-bezier(.46,0,.74,.35),spin .58s linear .94s infinite}
+/* 90 кадров по 135 единиц в координатах SVG */
+.steam{opacity:0;visibility:hidden}
+.turbo .steam{animation:vent 1.5s .15s steps(90)}
+.paused .boost,.paused .boost *{animation-play-state:paused!important}
+@keyframes wind-up{to{transform:rotate(360deg)}}
+@keyframes vent{
+  from{opacity:1;visibility:visible;transform:translateY(0)}
+  to{opacity:1;visibility:visible;transform:translateY(-12150px)}
+}
+
+@media(prefers-reduced-motion:reduce){main:before{transition:none}}

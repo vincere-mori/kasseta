@@ -8,7 +8,7 @@
   <title>Kasseta | Video downloader for RUTUBE, VK Video and YouTube</title>
   <link rel="icon" href="../tape.svg">
   <link rel="stylesheet" href="../style.css?v=11">
-  <link rel="stylesheet" href="../site.css?v=13">
+  <link rel="stylesheet" href="../site.css?v=14">
   <script defer src="../deck.js?v=13"></script>
   <link rel="alternate" type="application/x-xpinstall" href="../kasseta-firefox.xpi">
   <link rel="canonical" href="https://vincere-mori.github.io/kasseta/en/">
@@ -52,7 +52,12 @@
       <details id="installation" open>
         <summary>How to install</summary>
         <div id="signed">
-          <p>In Firefox 142 or later, click "Install in Firefox", then "Add". If Firefox saves a file, open <code>about:addons</code>, click the gear icon and choose "Install Add-on From File".</p>
+          <p>Click "Install in Firefox" to add version 1.2.19, signed by Mozilla. Requires Firefox 142 or later. If Firefox saves the file, open <code>about:addons</code> and choose "Install Add-on From File" from the gear menu.</p>
+          <details id="turbo">
+            <summary>Try Turbo until Firefox restarts</summary>
+            <p><a href="../kasseta-firefox.zip" download>Download version 1.2.26 (ZIP)</a>. Open <code>about:debugging#/runtime/this-firefox</code>, click "Load Temporary Add-on" and select the ZIP without extracting it.</p>
+            <p>Open a YouTube video and click "Turbo" above the cassette. For videos of 5 minutes or longer, Kasseta can download two sections at once in two muted tabs. This uses more power.</p>
+          </details>
         </div>
         <div id="chromium" hidden>
           <ol>
@@ -69,9 +74,11 @@
     <ol>
       <li>Open a video. In your browser’s extensions menu, click the orange cassette.</li>
       <li>Check the link in the popup. If the field is empty, paste the video link.</li>
-      <li>Choose a quality and click "Download MP4". For sound only, select "Audio" and click "Download MP3". The download tab closes automatically.</li>
+      <li>Choose a quality and click "Download MP4". For sound only, select "Audio" and click "Download MP3". Click the Kasseta icon again to check progress or cancel.</li>
     </ol>
-    <p>Works with public RUTUBE videos and Shorts, and VK videos and clips that allow downloads. If YouTube asks for verification, open the video in this browser and complete the check. Downloads require a direct link from the player. Live streams, paid and protected videos are unavailable.</p>
+    <p>For YouTube in Firefox, leave "Fast" selected. If a muted tab opens, leave it open. Kasseta skips ahead and closes the tab when done.</p>
+    <p>If your player can't open the MP4, drag it into Firefox. For Windows Media Player, select H.264 before downloading. This can take longer.</p>
+    <p>Works with public RUTUBE videos and Shorts, and VK videos and clips that allow downloads. Live streams, paid and protected videos are unavailable.</p>
   </section>
   <footer>
     <span>Download your own videos or get permission from the creator</span>

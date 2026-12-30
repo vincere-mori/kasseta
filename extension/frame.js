@@ -1,9 +1,12 @@
-import {Input, MP4, EncodedPacketSink, EncodedAudioPacketSource, EncodedVideoPacketSource, BufferSource, CustomPathedSource, UrlSource, HLS_FORMATS, Output, Mp4OutputFormat, Mp3OutputFormat, StreamTarget, Conversion} from 'mediabunny'
+import {VideoSampleSink, AudioSampleSink, VideoSampleSource, AudioSampleSource, QUALITY_HIGH, Input, MP4, EncodedPacketSink, EncodedAudioPacketSource, EncodedVideoPacketSource, BufferSource, CustomPathedSource, UrlSource, HLS_FORMATS, Output, Mp4OutputFormat, Mp3OutputFormat, StreamTarget, Conversion} from 'mediabunny'
+import {registerAacEncoder} from '@mediabunny/aac-encoder'
 import {registerMp3Encoder} from '@mediabunny/mp3-encoder'
 import {t, Problem, mediaFetch, playlist, resolveVideo} from './sources.js'
 
 globalThis[Symbol.for('@mediabunny/mp3-encoder:workerUrl')] = chrome.runtime.getURL('mp3.js')
 registerMp3Encoder()
+globalThis[Symbol.for('@mediabunny/aac-encoder:workerUrl')] = chrome.runtime.getURL('aac.js')
+registerAacEncoder()
 
 function vodSource(url, list, load) {
   if (list.includes('#EXT-X-KEY:')) throw new Problem(t('protectedVideo'))
@@ -57,28 +60,40 @@ function vodSource(url, list, load) {
   })
 }
 
-async function mergeTracks(video, audio, signal, update, write) {
+export async function mergeTracks(video, audio, signal, update, write, mode) {
   const [picture, sound] = await Promise.all([video.getPrimaryVideoTrack(), audio.getPrimaryAudioTrack()])
   if (!picture || !sound) throw new Problem(t('videoFailed'))
   const duration = await video.getDurationFromMetadata()
   const target = new StreamTarget(new WritableStream({write}), {chunked:true, chunkSize:1024 * 1024})
   const output = new Output({format:new Mp4OutputFormat({fastStart:false}), target})
-  const frames = new EncodedVideoPacketSource(await picture.getCodec())
-  const samples = new EncodedAudioPacketSource(await sound.getCodec())
+  const [vcodec, acodec] = await Promise.all([picture.getCodec(), sound.getCodec()])
+  const videoChange = mode === 'h264' && vcodec !== 'avc'
+  const audioChange = mode === 'h264' && acodec !== 'aac'
+  const frames = videoChange ? new VideoSampleSource({codec:'avc', quality:QUALITY_HIGH}) :
+    new EncodedVideoPacketSource(vcodec)
+  const samples = audioChange ? new AudioSampleSource({codec:'aac', bitrate:192000}) :
+    new EncodedAudioPacketSource(acodec)
   output.addVideoTrack(frames)
   output.addAudioTrack(samples)
+
   let last = -1
-  async function copy(track, source) {
-    const decoderConfig = await track.getDecoderConfig()
+  const label = videoChange || audioChange ? 'converting' : mode === 'fast' ? 'packing' : 'progress'
+  async function copy(track, source, sink) {
+    const decoderConfig = sink ? null : await track.getDecoderConfig()
+    const items = sink ? sink.samples() : new EncodedPacketSink(track).packets()
     let count = 0
-    for await (const packet of new EncodedPacketSink(track).packets()) {
-      signal.throwIfAborted()
-      await source.add(packet, count === 0 ? {decoderConfig} : undefined)
-      count++
-      if (track === picture && duration) {
-        const percent = Math.min(99, Math.floor(100 * packet.timestamp / duration))
-        if (percent > last) update(t('progress', String(percent)), percent)
-        last = Math.max(last, percent)
+    for await (const item of items) {
+      try {
+        signal.throwIfAborted()
+        await source.add(item, count === 0 && decoderConfig ? {decoderConfig} : undefined)
+        count++
+        if (track === (audioChange && !videoChange ? sound : picture) && duration) {
+          const percent = Math.min(99, Math.floor(100 * item.timestamp / duration))
+          if (percent > last) update(t(label, String(percent)), percent)
+          last = Math.max(last, percent)
+        }
+      } finally {
+        if (sink) item.close()
       }
     }
     if (!count) throw new Problem(t('empty'))
@@ -86,7 +101,10 @@ async function mergeTracks(video, audio, signal, update, write) {
   }
   await output.start()
   try {
-    await Promise.all([copy(picture, frames), copy(sound, samples)])
+    await Promise.all([
+      copy(picture, frames, videoChange ? new VideoSampleSink(picture) : null),
+      copy(sound, samples, audioChange ? new AudioSampleSink(sound) : null)
+    ])
     await output.finalize()
   } catch (error) {
     await output.cancel().catch(() => {})
@@ -94,7 +112,24 @@ async function mergeTracks(video, audio, signal, update, write) {
   }
 }
 
-export async function download(args, signal, update, write) {
+export async function readyVideo(id, signal) {
+  try {
+    const {title, alternatives = [], ...first} = await resolveVideo(
+      {site:'youtube', id, mode:'mp4', quality:'1080'}, signal)
+    const source = [first, ...alternatives].find(f => f.direct)
+    if (!source) return
+    const response = await mediaFetch('youtube', signal)(source.url)
+    if (response.status === 200 && /^video\/mp4\b/i.test(response.headers.get('Content-Type') || '')) {
+      return {title, ...source, response}
+    }
+    await response.body?.cancel()
+  } catch {
+    signal.throwIfAborted()
+  }
+}
+
+export async function download(args, signal, update, write, ready) {
+  if (ready) return downloadSource(args, signal, update, write, ready)
   signal.throwIfAborted()
   const {title, alternatives = [], ...first} = await resolveVideo(args, signal)
   let failure
@@ -132,7 +167,13 @@ async function downloadSource(args, signal, update, write, info) {
     const load = mediaFetch(args.site, signal)
     if (audioUrl) {
       const open = link => new Input({formats:[MP4], source:new UrlSource(link, {
-        fetchFn:load, getRetryDelay:() => null
+        async fetchFn(resource, init) {
+          const response = await load(resource, init)
+          if (response.ok) return response
+          await response.body?.cancel().catch(() => {})
+          throw new Problem(t('youtubeHttp', String(response.status)))
+        },
+        getRetryDelay:() => null
       })})
       input = open(url)
       sound = open(audioUrl)
@@ -140,7 +181,7 @@ async function downloadSource(args, signal, update, write, info) {
       return title || t('appName')
     }
     if (direct && args.mode === 'mp4') {
-      const response = await load(url)
+      const response = info.response || await load(url)
       if (!response.ok || !/^(video\/mp4|application\/octet-stream)/i.test(response.headers.get('Content-Type'))) {
         await response.body?.cancel().catch(() => {})
         if (args.site === 'youtube') {

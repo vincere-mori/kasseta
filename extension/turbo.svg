@@ -1,0 +1,96 @@
+<svg class="boost" viewBox="0 0 720 490" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="shell" x2=".3" y2="1">
+      <stop stop-color="#66678c"/><stop offset=".06" stop-color="#242844"/>
+      <stop offset=".36" stop-color="#14172b"/><stop offset=".72" stop-color="#2b2740"/>
+      <stop offset="1" stop-color="#161423"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".32" y2="1">
+      <stop stop-color="#d1d2ff"/><stop offset=".23" stop-color="#5a618f"/>
+      <stop offset=".6" stop-color="#272335"/><stop offset="1" stop-color="#9d91b0"/>
+    </linearGradient>
+    <linearGradient id="laser">
+      <stop stop-color="#41fdff"/><stop offset=".3" stop-color="#4dceff"/>
+      <stop offset=".57" stop-color="#976cff"/><stop offset=".85" stop-color="#ff39b3"/>
+      <stop offset="1" stop-color="#ff697e"/>
+    </linearGradient>
+    <linearGradient id="chrome" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".45" stop-color="#c7ffff"/>
+      <stop offset=".49" stop-color="#97a4f1"/><stop offset=".53" stop-color="#ff9bea"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <pattern id="cooler" width="10" height="12" patternUnits="userSpaceOnUse" patternTransform="skewX(-16)">
+      <path fill="#090914" d="M0 0h6v12H0z"/><path stroke="#555571" stroke-width="2" d="M6 0v12"/>
+    </pattern>
+    <pattern id="warningStripe" width="25" height="16" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)">
+      <path fill="white" d="M0 0h12v16H0z"/>
+    </pattern>
+    <filter id="light" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="8"/></filter>
+    <path id="bevel" d="M82 79H603L636 112V362L607 391H81L56 366V105Z"/>
+    <path id="lead" d="M550 389C742 482 755 319 690 329C633 338 700 541 926 445"/>
+    <g id="screw">
+      <circle r="11" fill="#070712" stroke="#6e6380" stroke-width="2"/><circle r="7" fill="url(#metal)"/>
+      <path stroke="#131223" stroke-width="3" d="M-4 3l8-6M-3-4l6 8"/>
+    </g>
+    <g id="rim">
+      <circle r="93" stroke="#03030b" fill="#090c1a" stroke-width="10"/>
+      <circle r="91" stroke="url(#metal)" stroke-width="5" fill="none"/>
+      <g fill="none" stroke="currentColor">
+        <circle r="79" stroke-width="17" filter="url(#light)" opacity=".85"/>
+        <circle r="82" stroke-width="5" stroke-dasharray="104 9 7 9"/>
+        <circle r="71" stroke-width="6" stroke-dasharray="2 6.55"/>
+        <circle r="60" stroke-width="3"/>
+      </g>
+    </g>
+    <g id="spoke">
+      <path fill="currentColor" d="M-33-44Q-11-60 17-52L4-34L-25-25Z"/>
+      <path fill="white" d="M-33-44Q-11-60 17-52L14-48Q-4-52-30-39Z"/>
+      <path fill="currentColor" d="M-7-30H7v12H-7z"/>
+    </g>
+    <g id="hub">
+      <circle r="34" fill="#100e21" stroke="currentColor" stroke-width="9"/>
+      <use href="#spoke"/><use href="#spoke" transform="rotate(60)"/><use href="#spoke" transform="rotate(120)"/>
+      <use href="#spoke" transform="rotate(180)"/><use href="#spoke" transform="rotate(240)"/><use href="#spoke" transform="rotate(300)"/>
+      <circle r="12" fill="#03030b" stroke="#c9d1ff" stroke-width="3"/>
+    </g>
+    <path id="bolt" d="M352 193H391L352 229H389L316 299L340 250H309Z"/>
+    <clipPath id="vents"><rect y="-46" width="600" height="130"/></clipPath>
+  </defs>
+  <g stroke="url(#laser)" fill="none">
+    <path d="M-112 134H123M-162 172H-64M-63 330H144M-123 344H45M-12 226H98M560 270H827M650 285H763" opacity=".55" stroke-width="3"/>
+    <path d="M-19 189H106M-62 311H160M633 191H744M574 302H711" stroke-width="7"/>
+  </g>
+  <g clip-path="url(#vents)">
+    <image class="steam" href="smoke.png" y="-51" width="600" height="12150"/>
+  </g>
+  <g fill="none">
+    <use href="#lead" stroke="#080610" stroke-width="17"/>
+    <use href="#lead" stroke="url(#laser)" stroke-width="7"/>
+    <use href="#lead" stroke="#ffe1ff" stroke-width="2"/>
+  </g>
+  <use href="#bevel" transform="translate(0 19)" fill="#080714" stroke="#75608b" stroke-width="4"/>
+  <path d="M84 388H599V409H84z" fill="url(#cooler)"/>
+  <use href="#bevel" fill="url(#shell)" stroke="url(#metal)" stroke-width="6"/>
+  <path fill="none" stroke="url(#laser)" stroke-width="5" d="M57 186v-80l26-26h178M434 80h169l32 32v189M57 310v55l26 25h141M475 390h130l30-29v-40"/>
+  <path fill="none" stroke="#060610" stroke-width="4" d="M62 128h136l17-16h263l18 16h133M62 332h81l21-19h354l22 19h90"/>
+  <path fill="url(#cooler)" d="M105 91h103l-24 24h-79ZM487 91h101v24h-77Z"/>
+  <path fill="url(#laser)" d="M91 136h125l45 34H96l-20 23v-41ZM436 170l42-34h115l21 20v37l-23-23Z"/>
+  <path fill="url(#warningStripe)" opacity=".52" d="M137 142h70l14 12h-73ZM489 142h70l11 12h-94Z"/>
+  <path d="M165 163H525L572 255L514 312H174L116 255Z" fill="#040511" stroke="#4e4967" stroke-width="5"/>
+  <path d="M250 188H440L462 213V268L438 291H248L225 255V214Z" fill="url(#shell)" stroke="url(#laser)" stroke-width="3"/>
+  <path fill="url(#cooler)" d="M250 211h194v54H250Z"/>
+  <path d="M268 233H315M376 233H424M268 245H307M382 245H424" stroke="url(#laser)" stroke-width="5"/>
+  <use href="#bolt" fill="#ff757e" filter="url(#light)"/><use href="#bolt" fill="#fff282"/>
+  <g color="#4ffbff" transform="translate(171 239)"><use href="#rim"/><use class="rotor" href="#hub"/></g>
+  <g color="#ff53c3" transform="translate(520 239)"><use href="#rim"/><use class="rotor" href="#hub"/></g>
+  <g transform="translate(242 104) skewX(-14)" fill="url(#chrome)" fill-rule="evenodd">
+    <path d="M0 0H44V13H30V48H14V13H0ZM48 0H64V35H78V0H94V39L85 48H57L48 39ZM100 0H138L146 8V24L137 31L148 48H130L121 33H116V48H100ZM116 12V22H130V12ZM153 0H191L199 8V18L193 24L199 30V40L191 48H153ZM169 11V19H183V11ZM169 29V37H183V29ZM214 0H244L253 9V39L244 48H214L205 39V9ZM221 13V35H237V13Z"/>
+  </g>
+  <path d="M185 391L211 333H480L506 391Z" fill="url(#shell)" stroke="#070612" stroke-width="4"/>
+  <path fill="url(#laser)" d="M88 341h91l-12 25H98l-10-10ZM511 341h93v15l-11 10h-70Z"/>
+  <path fill="url(#cooler)" d="M108 343h52v20h-52ZM531 343h52v20h-52Z"/>
+  <path fill="none" stroke="#050512" stroke-width="19" stroke-linecap="round" d="M233 366h1m32-4h1m158 0h1m32 4h1"/>
+  <text x="346" y="373" text-anchor="middle" fill="#f5f6ff" font-family="Onest, sans-serif" font-weight="900" font-style="italic" font-size="34" letter-spacing="3">MP4</text>
+  <use href="#screw" x="86" y="107"/><use href="#screw" x="605" y="113"/>
+  <use href="#screw" x="79" y="364"/><use href="#screw" x="608" y="364"/>
+</svg>

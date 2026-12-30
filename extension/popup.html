@@ -18,6 +18,10 @@
   </header>
   <main>
     <button id="deck" type="button" aria-label="MP3"><span class="cassette" aria-hidden="true"></span></button>
+    <button id="turbo" type="button" aria-pressed="false" aria-describedby="status" hidden>
+      <svg viewBox="0 0 24 16" width="22" height="16" aria-hidden="true"><path fill="currentColor" d="M1 1v14l10-7zm11 0v14l10-7z"/></svg>
+      <span data-text="turboMode"></span>
+    </button>
     <section data-label="section">
       <form novalidate>
         <div class="input">
@@ -35,8 +39,13 @@
           </div>
         </fieldset>
         <button id="download" type="submit"><svg aria-hidden="true" class="icon down" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span></span></button>
-        <button id="cancel" type="button" hidden><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg><span data-text="cancel"></span></button>
+        <div class="actions">
+          <button id="resume" type="button" hidden data-text="resume"></button>
+          <button id="cancel" type="button" hidden><svg aria-hidden="true" class="icon close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg><span data-text="cancel"></span></button>
+        </div>
         <progress id="bar" max="100" hidden></progress><div class="below"><p id="status" role="status"><span data-text="hint"></span></p></div>
+        <input id="umpFile" type="file" hidden>
+        <button id="openUmp" type="button" data-text="umpOpen"></button>
       </form>
     </section>
   </main>

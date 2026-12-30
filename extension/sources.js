@@ -1,4 +1,12 @@
-export const t = (key, value) => chrome.i18n.getMessage(key, value)
+let messages
+export async function setLanguage(language) {
+  if (chrome.i18n || messages) return
+  const locale = language === 'ru' ? 'ru' : 'en'
+  messages = await (await fetch(chrome.runtime.getURL('_locales/' + locale + '/messages.json'))).json()
+}
+
+export const t = (key, value) => chrome.i18n ? chrome.i18n.getMessage(key, value) :
+  messages[key].message.replace('$1', value)
 
 export class Problem extends Error {}
 
@@ -120,17 +128,26 @@ async function youtube(args, signal) {
   const available = f => f.url && !f.drmFamilies?.length && !f.licenseInfos?.length
   const tracks = (streams.adaptiveFormats || []).filter(available)
   const audio = tracks.filter(f => f.mimeType?.startsWith('audio/mp4'))
-    .sort((a, b) => Number(!!b.audioTrack?.audioIsDefault) - Number(!!a.audioTrack?.audioIsDefault))[0]
-  const video = pick(tracks.filter(f => f.mimeType?.startsWith('video/mp4') && /avc1/.test(f.mimeType)), args)
+    .sort((a, b) => Number(!!b.audioTrack?.audioIsDefault) - Number(!!a.audioTrack?.audioIsDefault) ||
+      (b.bitrate || 0) - (a.bitrate || 0))[0]
   const files = (streams.formats || []).filter(f => available(f) && f.mimeType?.startsWith('video/mp4'))
-    .filter(f => args.mode === 'mp3' || f.height <= Number(args.quality))
-    .sort((a, b) => args.mode === 'mp3' ? a.height - b.height : b.height - a.height)
-
   const choices = []
-  if (args.mode === 'mp3' && audio) choices.push({url:audio.url, direct:true})
-  for (const file of files) choices.push({url:file.url, direct:true})
+  if (args.mode === 'mp3') {
+    if (audio) choices.push({url:audio.url, direct:true})
+    for (const file of files.sort((a,b) => a.height - b.height)) choices.push({url:file.url, direct:true})
+  } else {
+    const videos = audio ? tracks.filter(f => f.mimeType?.startsWith('video/mp4') &&
+      /avc1|av01|vp09/.test(f.mimeType)) : []
+    const heights = new Set([...files, ...videos].map(f => f.height).filter(h => h > 0 && h <= Number(args.quality)))
+    for (const height of [...heights].sort((a,b) => b - a)) {
+      // при равном качестве готовый файл не требует сборки
+      for (const f of files.filter(f => f.height === height)) choices.push({url:f.url, direct:true})
+      const variants = videos.filter(f => f.height === height)
+        .sort((a,b) => Number(b.mimeType.includes('avc1')) - Number(a.mimeType.includes('avc1')))
+      for (const f of variants) choices.push({url:f.url, audioUrl:audio.url})
+    }
+  }
   if (streams.hlsManifestUrl) choices.push({url:streams.hlsManifestUrl, hls:true})
-  if (args.mode === 'mp4' && video && audio) choices.push({url:video.url, audioUrl:audio.url})
   if (!choices.length) throw new Problem(t('youtubeLink'))
   return {title:details?.title, ...choices[0], alternatives:choices.slice(1)}
 }

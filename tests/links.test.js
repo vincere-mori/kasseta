@@ -123,11 +123,67 @@ test('YouTube предлагает резервные потоки в преде
   }}
   t.mock.method(globalThis, 'fetch', async () => new Response('var ytInitialPlayerResponse = ' + JSON.stringify(player)))
   const info = await resolveVideo({...options, site:'youtube', id:'Abcd-efg_01'}, signal)
-  assert.equal(info.url, video(360).url)
+  assert.equal(info.url, video(720).url)
+  assert.equal(info.audioUrl, sound.url)
   assert.deepEqual(info.alternatives, [
-    {url:player.streamingData.hlsManifestUrl, hls:true},
-    {url:video(720).url, audioUrl:sound.url}
+    {url:video(360).url, direct:true},
+    {url:player.streamingData.hlsManifestUrl, hls:true}
   ])
+})
+
+test('YouTube выбирает готовый MP4 при равном качестве и сохраняет варианты ниже 360p', async t => {
+  const args = {...options, site:'youtube', id:'Abcd-efg_01', quality:'360'}
+  const base = 'https://media.googlevideo.com/'
+  const file = {height:360, url:base+'file', mimeType:'video/mp4'}
+  const video = {height:240, url:base+'240', mimeType:'video/mp4; codecs="avc1"'}
+  const audio = {url:base+'sound', mimeType:'audio/mp4', bitrate:128000, audioTrack:{audioIsDefault:true}}
+  const streams = {formats:[file], adaptiveFormats:[
+    {...video, height:360, url:base+'360'}, video, audio,
+    {...audio, url:base+'dub', bitrate:192000, audioTrack:{audioIsDefault:false}}
+  ]}
+  const player = {playabilityStatus:{status:'OK'}, streamingData:streams}
+  t.mock.method(globalThis, 'fetch', async () => new Response('var ytInitialPlayerResponse = ' + JSON.stringify(player)))
+  const best = await resolveVideo(args, signal)
+  assert.equal(best.url, file.url)
+  assert.deepEqual(best.alternatives, [
+    {url:base+'360', audioUrl:audio.url}, {url:video.url, audioUrl:audio.url}
+  ])
+  streams.formats = []
+  streams.adaptiveFormats = [video, audio]
+  const low = await resolveVideo(args, signal)
+  assert.equal(low.url, video.url)
+  assert.equal(low.audioUrl, audio.url)
+  streams.adaptiveFormats = [video]
+  await assert.rejects(resolveVideo(args, signal), /прямую ссылку/)
+})
+
+test('YouTube возвращается к готовому файлу, если отдельные дорожки недоступны', async t => {
+  const {download} = await import('../extension/frame.js')
+  const base = 'https://media.googlevideo.com/'
+  const args = {...options, site:'youtube', id:'Abcd-efg_01'}
+  const player = {playabilityStatus:{status:'OK'}, streamingData:{
+    formats:[{url:base+'file', height:360, mimeType:'video/mp4'}],
+    adaptiveFormats:[
+      {url:base+'video', height:720, mimeType:'video/mp4; codecs="avc1"'},
+      {url:base+'audio', mimeType:'audio/mp4'}
+    ]
+  }}
+  const requests = []
+  t.mock.method(globalThis, 'fetch', async request => {
+    const url = request instanceof Request ? request.url : String(request)
+    if (url.includes('youtube.com')) return new Response('var ytInitialPlayerResponse = ' + JSON.stringify(player))
+    requests.push(url)
+    if (url === base+'file') return new Response(new Uint8Array([1,2,3]), {headers:{'Content-Type':'video/mp4'}})
+    return new Response(null, {status:403})
+  })
+  const bytes = []
+  const run = () => download(args, signal, () => {}, chunk => bytes.push(...chunk.data))
+  await run()
+  assert.ok(requests.includes(base+'video'))
+  assert.equal(requests.at(-1), base+'file')
+  assert.deepEqual(bytes, [1,2,3])
+  player.streamingData.formats = []
+  await assert.rejects(run(), /HTTP 403/)
 })
 
 test('отказ MP4 не мешает получить следующий файл, отмена останавливает попытки', async t => {

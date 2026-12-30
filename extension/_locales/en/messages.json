@@ -71,6 +71,9 @@
   "complete": {
     "message": "Saved to your downloads"
   },
+  "cancelling": {
+    "message": "Cancelling…"
+  },
   "cancelled": {
     "message": "Download cancelled"
   },
@@ -172,5 +175,83 @@
   },
   "youtubeNotVideo": {
     "message": "YouTube returned a different file type instead of the video."
+  },
+  "umpOpen": {
+    "message": "Convert a UMP file to MP4"
+  },
+  "umpReading": {
+    "message": "Checking video and audio…"
+  },
+  "umpInvalid": {
+    "message": "Could not read this UMP file. Choose a complete file with video and audio."
+  },
+  "tabQuality": {
+    "message": "From tab"
+  },
+  "tabHint": {
+    "message": "The tab will reload. YouTube picks the quality."
+  },
+  "tabAccess": {
+    "message": "Could not access the video in this tab"
+  },
+  "tabReading": {
+    "message": "Waiting for video and audio. Keep the tab open."
+  },
+  "tabPartial": {
+    "message": "Parts of the video are missing. No file was saved."
+  },
+  "tabChanged": {
+    "message": "Switch to this video’s tab and try again"
+  },
+  "converting": {
+    "message": "Converting to MP4, $1%"
+  },
+  "fastMode": {
+    "message": "Fast"
+  },
+  "h264Hint": {
+    "message": "MP4 for Windows and TVs. Takes longer to prepare."
+  },
+  "packing": {
+    "message": "Saving MP4, $1%"
+  },
+  "fastHint": {
+    "message": "Open the MP4 in Firefox. For Windows Media Player, choose H.264."
+  },
+  "tabCheck": {
+    "message": "Checking for a ready MP4…"
+  },
+  "tabProgress": {
+    "message": "Received $1% ($2 MB)"
+  },
+  "tabWaiting": {
+    "message": "Received $1%. Waiting for the next parts."
+  },
+  "tabStarting": {
+    "message": "Loading the player in a muted tab"
+  },
+  "fastWaiting": {
+    "message": "Received $1%. Waiting for more video."
+  },
+  "tabSpeed": {
+    "message": "Received $1% ($2 MB), $3 MB/s"
+  },
+  "tabResume": {
+    "message": "Received $1%. Resuming download."
+  },
+  "tabRepair": {
+    "message": "Received $1%. Retrying from $2."
+  },
+  "tabRetry": {
+    "message": "Received $1%. Missing a part at $2. Resume to keep the parts already downloaded."
+  },
+  "resume": {
+    "message": "Resume"
+  },
+  "turboMode": {
+    "message": "Turbo"
+  },
+  "turboHint": {
+    "message": "Videos of 5 minutes or more may open in two tabs. This uses more power."
   }
 }

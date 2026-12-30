@@ -4,6 +4,7 @@ const byId = id => document.getElementById(id)
 const form = document.querySelector('form')
 const url = byId('url')
 const quality = byId('quality')
+const turbo = byId('turbo')
 const message = byId('status')
 const hint = t('hint')
 document.documentElement.lang = t('language')
@@ -25,6 +26,34 @@ const formats = {
   mp3: ['192', '128', '256'].map(q => [q, t('bitrate', q)])
 }
 const picked = {}
+let youtubeTab
+
+function tabOption(video) {
+  const active = form.elements.mode.value === 'mp4' && video?.site === 'youtube' &&
+    (youtubeTab?.id === video.id || current && ['tab','fast','turbo','h264'].includes(picked.mp4))
+  const option = quality.querySelector('option[value="tab"]')
+  if (active && !option) {
+    quality.add(new Option(t('tabQuality'), 'tab'), 0)
+    quality.add(new Option('H.264', 'h264'), 0)
+    quality.add(new Option(t('turboMode'), 'turbo'), 0)
+    quality.add(new Option(t('fastMode'), 'fast'), 0)
+    quality.value = picked.mp4 || 'fast'
+  } else if (!active && option) {
+    option.remove()
+    quality.querySelector('option[value="h264"]').remove()
+    quality.querySelector('option[value="fast"]').remove()
+    quality.querySelector('option[value="turbo"]').remove()
+  }
+  if (!quality.value) quality.selectedIndex = 0
+  drawTape(form.elements.mode.value === 'mp3', quality.value)
+  const activeTurbo = quality.value === 'turbo'
+  turbo.hidden = !active || !['fast','turbo'].includes(quality.value)
+  turbo.setAttribute('aria-pressed',String(activeTurbo))
+  document.body.classList.toggle('turbo',activeTurbo)
+  if (quality.value === 'fast') deck.querySelector('.mp4 .setting').textContent = 'FAST'
+  if (quality.value === 'h264') deck.querySelector('.mp4 .setting').textContent = 'H.264'
+  if (quality.value === 'tab') deck.querySelector('.mp4 .setting').textContent = 'AUTO'
+}
 
 function report(text, error = false) {
   message.textContent = text
@@ -35,7 +64,10 @@ function reset() {
   url.removeAttribute('aria-invalid')
   byId('paste').hidden = !!url.value
   byId('clear').hidden = !url.value
-  report(parseLink(url.value) ? t('ready') : hint)
+  const video = parseLink(url.value)
+  tabOption(video)
+  const help = {turbo:'turboHint', fast:'fastHint', tab:'tabHint', h264:'h264Hint'}[quality.value]
+  report(help ? t(help) : video ? t('ready') : hint)
 }
 
 function choose() {
@@ -45,15 +77,17 @@ function choose() {
   quality.replaceChildren(...formats[mode].map(([key, text]) => new Option(text, key)))
   if (picked[mode]) quality.value = picked[mode]
   byId('download').querySelector('span').textContent = t('download', mode.toUpperCase())
-  drawTape(audio, quality.value)
   reset()
 }
 
 form.querySelectorAll('input[name=mode]').forEach(input => input.onchange = choose)
 quality.onchange = () => {
   picked[form.elements.mode.value] = quality.value
-  drawTape(form.elements.mode.value === 'mp3', quality.value)
   reset()
+}
+turbo.onclick = () => {
+  quality.value = quality.value === 'turbo' ? 'fast' : 'turbo'
+  quality.onchange()
 }
 deck.onclick = () => {
   form.elements.mode.value = form.elements.mode.value === 'mp4' ? 'mp3' : 'mp4'
@@ -83,14 +117,34 @@ byId('paste').onclick = async () => {
   }
   url.focus()
 }
-byId('cancel').onclick = () => channel.postMessage({cancel: current})
+const cancel = byId('cancel')
+const resume = byId('resume')
+let pendingStart
+
+function setCancelling(active) {
+  cancel.disabled = active
+  cancel.querySelector('span').textContent = t(active ? 'cancelling' : 'cancel')
+  if (active) resume.disabled = true
+}
+
+function cancelJob() {
+  if (!current || cancel.disabled) return
+  setCancelling(true)
+  channel.postMessage({cancel:current})
+}
+cancel.onclick = cancelJob
+resume.onclick = () => {
+  resume.disabled = true
+  channel.postMessage({resume:current})
+}
 
 function busy(active) {
   deck.disabled = active
+  turbo.disabled = active
   document.body.classList.toggle('busy', active)
   for (const input of form.querySelectorAll('input, select, button:not(#cancel)')) input.disabled = active
   byId('download').hidden = active
-  byId('cancel').hidden = !active
+  cancel.hidden = !active
   byId(active ? 'cancel' : 'download').focus({preventScroll:true})
 }
 
@@ -102,12 +156,25 @@ let current
 function display(state) {
   if (state.id !== current) {
     current = state.id
-    form.elements.mode.value = state.mode
-    picked[state.mode] = state.quality
-    url.value = state.link
-    choose()
+    setCancelling(false)
+    if (!state.local) {
+      form.elements.mode.value = state.mode
+      picked[state.mode] = state.quality
+      url.value = state.link
+      choose()
+    }
     busy(true)
   }
+  if (state.end) setCancelling(false)
+  else if (state.cancelling) setCancelling(true)
+  if (cancel.disabled) return
+  const offered = state.canResume && !state.end
+  const showResume = offered && resume.hidden
+  const wasFocused = document.activeElement === resume
+  resume.hidden = !offered
+  resume.disabled = !offered
+  if (showResume) resume.focus({preventScroll:true})
+  if (wasFocused && !offered) byId('cancel').focus({preventScroll:true})
   report(state.text, state.error)
   bar.hidden = !!state.end
   if (state.progress == null) bar.removeAttribute('value')
@@ -124,38 +191,34 @@ function canonical({site,id}) {
   return 'https://rutube.ru/video/' + id + '/'
 }
 
-async function startJob(state) {
-  document.body.classList.add('job')
-  const controller = new AbortController()
-  function update(text, progress, end = false, error = false) {
-    Object.assign(state,{text, progress, end, error})
-    display(state)
-    document.title = text + ' | ' + t('appName')
-    channel.postMessage({state})
+byId('openUmp').onclick = () => byId('umpFile').click()
+byId('umpFile').onchange = async event => {
+  const file = event.target.files[0]
+  event.target.value = ''
+  if (!file || current) return
+  const id = crypto.randomUUID()
+  const name = 'tmp-' + Date.now() + '-' + id + '-input'
+  const state = {id, local:true, text:t('umpReading'), failure:t('startFailed')}
+  display(state)
+  let folder
+  const copy = new AbortController()
+  cancel.onclick = () => {
+    setCancelling(true)
+    copy.abort()
   }
-  byId('cancel').onclick = () => controller.abort()
-  channel.onmessage = ({data}) => {
-    if (data.cancel === state.id) controller.abort()
-    if (data.query && !state.end) channel.postMessage({state})
-  }
-  window.addEventListener('pagehide', () => {
-    if (!state.end) channel.postMessage({state:{...state,text:t('stopped'),end:true}})
-  })
-  update(t('opening'))
   try {
-    const {processFile} = await import('./process.js')
-    await processFile({...parseLink(state.link),mode:state.mode,quality:state.quality}, controller.signal, update)
-    update(t('complete'), 100, true)
-    window.close()
+    const root = await navigator.storage.getDirectory()
+    folder = await root.getDirectoryHandle('kasseta', {create:true})
+    const input = await folder.getFileHandle(name, {create:true})
+    await file.stream().pipeTo(await input.createWritable(), {signal:copy.signal})
+    cancel.onclick = cancelJob
+    await start(state, {site:'ump', id:name, mode:'mp4', title:file.name.replace(/\.ump$/i, '')})
   } catch (error) {
-    if (controller.signal.aborted) {
-      update(t('cancelled'), null, true)
-      window.close()
-    } else {
-      const text = error.name === 'QuotaExceededError' ? t('space') :
-        error.name === 'Error' ? error.message : t('failed')
-      update(text, null, true, true)
-    }
+    if (folder) await folder.removeEntry(name).catch(() => {})
+    const text = copy.signal.aborted ? t('cancelled') : error.name === 'QuotaExceededError' ? t('space') : state.failure
+    display({...state, text, end:true, error:!copy.signal.aborted})
+  } finally {
+    cancel.onclick = cancelJob
   }
 }
 
@@ -170,31 +233,72 @@ form.onsubmit = async event => {
     return
   }
   const state = {id:crypto.randomUUID(),mode:form.elements.mode.value,quality:quality.value,link:canonical(video)}
-  if (document.body.classList.contains('job')) return startJob(state)
-  display({...state,text:t('opening')})
+  state.text = t('opening')
+  state.failure = t('startFailed')
+  display(state)
   try {
-    const hash = new URLSearchParams(state)
-    await api.tabs.create({url:chrome.runtime.getURL('popup.html') + '#' + hash, active:false})
+    const args = {...video, mode:state.mode, quality:state.quality}
+    if (['tab','fast','turbo','h264'].includes(state.quality)) {
+      const permissions = ['webRequest','webRequestBlocking','webRequestFilterResponse']
+      if (state.quality !== 'tab') permissions.push('scripting')
+      const granted = video.id === youtubeTab?.id && await api.permissions.request({permissions})
+      if (cancel.disabled) {
+        if (granted) await api.runtime.sendMessage({type:'release'}).catch(() => {})
+        display({...state, text:t('cancelled'), end:true})
+        return
+      }
+      if (!granted) {
+        display({...state, text:t('tabAccess'), end:true, error:true})
+        return
+      }
+      args.tabId = youtubeTab.tabId
+    }
+    await start(state, args)
   } catch {
-    display({...state,text:t('startFailed'),end:true,error:true})
+    if (current === state.id) {
+      display({...state, text:cancel.disabled ? t('cancelled') : state.failure, end:true, error:!cancel.disabled})
+    }
+  }
+}
+
+async function start(state, args) {
+  pendingStart = state.id
+  const other = await api.runtime.sendMessage({
+    type:api.runtime.getBrowserInfo ? 'run' : 'start', state, language:t('language'), args
+  })
+  if (!other && current === state.id) throw new Error()
+  if (other && other.id !== state.id) {
+    if (state.local) {
+      const root = await navigator.storage.getDirectory()
+      const folder = await root.getDirectoryHandle('kasseta')
+      await folder.removeEntry(args.id).catch(() => {})
+    }
+    display(other)
   }
 }
 
 choose()
-if (location.hash) {
-  const state = Object.fromEntries(new URLSearchParams(location.hash.slice(1)))
-  history.replaceState(null,'',location.pathname)
-  startJob(state)
-} else {
-  channel.onmessage = ({data}) => {
-    if (data.state && (!current || current === data.state.id)) display(data.state)
-  }
-  channel.postMessage({query:true})
-  api.tabs.query({active:true,currentWindow:true}).then(([tab]) => {
-    const video = parseLink(tab?.url || '')
-    if (video && !current && !url.value) {
-      url.value = canonical(video)
-      reset()
+let restored = false
+channel.onmessage = ({data}) => {
+  if (data.state && (!current || current === data.state.id)) {
+    restored = true
+    if (pendingStart === data.state.id) {
+      pendingStart = null
+      // первый клик мог прийти до запуска фоновой страницы
+      if (cancel.disabled && !data.state.end && !data.state.cancelling) channel.postMessage({cancel:current})
     }
-  })
+    display(data.state)
+  }
 }
+channel.postMessage({query:true})
+api.tabs.query({active:true,currentWindow:true}).then(([tab]) => {
+  const video = parseLink(tab?.url || '')
+  if (api.runtime.getBrowserInfo && video?.site === 'youtube' &&
+      /^https:\/\/www\.youtube\.com\/(watch\?|shorts\/)/.test(tab.url)) {
+    youtubeTab = {tabId:tab.id, id:video.id}
+  }
+  if (video && !restored && !current && !url.value) {
+    url.value = canonical(video)
+    reset()
+  }
+})
