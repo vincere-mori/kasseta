@@ -1,4 +1,9 @@
-[![Кассета. Скачать расширение для браузера](assets/cover.png)](https://vincere-mori.github.io/kasseta/)
+<a href="https://vincere-mori.github.io/kasseta/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/vincere-mori/kasseta/main/assets/cover.png">
+    <img src="assets/kasseta.gif" width="100%" alt="Кассета. Скачать расширение для браузера">
+  </picture>
+</a>
 
 Русский / [English](README.en.md)
 
