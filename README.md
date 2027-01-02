@@ -11,7 +11,7 @@
 
 | Браузер | Как установить |
 | --- | --- |
-| [**Firefox 1.2.26**](https://vincere-mori.github.io/kasseta/kasseta-firefox.xpi) | Откройте ссылку в Firefox 142 или новее и нажмите «Добавить». Расширение подписано Mozilla |
+| [**Firefox**](https://addons.mozilla.org/ru/firefox/addon/kasseta/) | Откройте страницу в Firefox 142 или новее и нажмите «Добавить в Firefox». Если страница недоступна, [установите подписанную версию с сайта](https://vincere-mori.github.io/kasseta/kasseta-firefox.xpi). |
 | [**Chrome и Яндекс Браузер (1.2.26)**](https://vincere-mori.github.io/kasseta/kasseta-chromium.zip) | Распакуйте ZIP и выберите папку на странице расширений в режиме разработчика. [Пошаговая инструкция](https://vincere-mori.github.io/kasseta/#installation) |
 
 ## Как скачать видео

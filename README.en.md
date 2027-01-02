@@ -11,7 +11,7 @@ Kasseta is a free video downloader for RUTUBE, VK Video and YouTube. Save a vide
 
 | Browser | Installation |
 | --- | --- |
-| [**Firefox 1.2.26**](https://vincere-mori.github.io/kasseta/kasseta-firefox.xpi) | Open this link in Firefox 142 or later and click **Add**. Mozilla has signed the extension. |
+| [**Firefox**](https://addons.mozilla.org/en-US/firefox/addon/kasseta/) | Open the listing in Firefox 142 or later and click **Add to Firefox**. If the listing is unavailable, [install the signed extension from our website](https://vincere-mori.github.io/kasseta/kasseta-firefox.xpi). |
 | [**Chrome and Yandex Browser (1.2.26)**](https://vincere-mori.github.io/kasseta/kasseta-chromium.zip) | Extract the ZIP. Open the extensions page, enable Developer mode, click **Load unpacked** and select the folder. [Installation guide](https://vincere-mori.github.io/kasseta/en/#installation) |
 
 ## Download a video
